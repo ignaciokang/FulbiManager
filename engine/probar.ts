@@ -1,5 +1,6 @@
 import { simularPartido } from './simulador';
 import { generarEquipo } from './equiposDemo';
+import { conFormas, recuperarForma } from './forma';
 import type { Equipo, Estilo } from './tipos';
 
 const N = 3000;
@@ -11,7 +12,11 @@ interface Resumen {
   golesPorPartido: number;
   rematesPorPartido: number;
   posesionLocal: number;
+  formaFinalLocal: number;
+  formaFinalVisitante: number;
 }
+
+const promedio = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
 function correr(local: Equipo, visitante: Equipo, n: number): Resumen {
   let vl = 0,
@@ -19,7 +24,9 @@ function correr(local: Equipo, visitante: Equipo, n: number): Resumen {
     vv = 0,
     goles = 0,
     remates = 0,
-    pos = 0;
+    pos = 0,
+    fl = 0,
+    fv = 0;
   for (let i = 0; i < n; i++) {
     const r = simularPartido(local, visitante, i + 1);
     if (r.golesLocal > r.golesVisitante) vl++;
@@ -28,6 +35,8 @@ function correr(local: Equipo, visitante: Equipo, n: number): Resumen {
     goles += r.golesLocal + r.golesVisitante;
     remates += r.rematesLocal + r.rematesVisitante;
     pos += r.posesionLocal;
+    fl += promedio(Object.values(r.formaFinalLocal));
+    fv += promedio(Object.values(r.formaFinalVisitante));
   }
   return {
     victoriasLocal: (vl / n) * 100,
@@ -36,6 +45,8 @@ function correr(local: Equipo, visitante: Equipo, n: number): Resumen {
     golesPorPartido: goles / n,
     rematesPorPartido: remates / n,
     posesionLocal: pos / n,
+    formaFinalLocal: fl / n,
+    formaFinalVisitante: fv / n,
   };
 }
 
@@ -46,6 +57,9 @@ function imprimir(titulo: string, r: Resumen) {
   );
   console.log(
     `Goles/partido: ${r.golesPorPartido.toFixed(2)} | Remates/partido: ${r.rematesPorPartido.toFixed(2)} | Posesión local: ${r.posesionLocal.toFixed(1)}%`,
+  );
+  console.log(
+    `Forma final promedio -> local: ${r.formaFinalLocal.toFixed(1)} | visitante: ${r.formaFinalVisitante.toFixed(1)}`,
   );
 }
 
@@ -99,3 +113,61 @@ for (const f of ['4-3-3', '4-5-1'] as const) {
     ),
   );
 }
+
+// Prueba 5: cansancio. Mismo plantel, uno descansado (forma 100) y otro con forma 60
+imprimir(
+  'Cansancio: descansado (forma 100) vs cansado (forma 60), mismo plantel',
+  correr(
+    generarEquipo('A', 60, '4-4-2', 'equilibrado', 51),
+    generarEquipo('B', 60, '4-4-2', 'equilibrado', 51, { forma: 60 }),
+    N,
+  ),
+);
+
+// Prueba 6: resistencia. Mismo nivel, uno con resistencia 85 y otro con 40, ambos con forma 100
+imprimir(
+  'Resistencia: 85 (local) vs 40 (visitante), ambos con forma 100',
+  correr(
+    generarEquipo('A', 60, '4-4-2', 'equilibrado', 61, { resistencia: 85 }),
+    generarEquipo('B', 60, '4-4-2', 'equilibrado', 61, { resistencia: 40 }),
+    N,
+  ),
+);
+
+// Prueba 7: semana de 13 partidos sin rotar a nadie contra un rival parejo siempre descansado.
+// Entre el partido de la mañana y el de la tarde pasan 6 horas; entre la tarde y la mañana siguiente, 18.
+function simularSemanaSinRotar(repeticiones: number) {
+  const plantel = generarEquipo('A', 60, '4-4-2', 'equilibrado', 71);
+  const rival = generarEquipo('B', 60, '4-4-2', 'equilibrado', 71);
+  const fechas = 13;
+  const sumaForma = Array<number>(fechas).fill(0);
+  const sumaPuntos = Array<number>(fechas).fill(0);
+
+  for (let rep = 0; rep < repeticiones; rep++) {
+    let formas: Record<string, number> = {};
+    for (const j of plantel.jugadores) formas[j.id] = 100;
+
+    for (let p = 0; p < fechas; p++) {
+      const equipo = conFormas(plantel, formas);
+      sumaForma[p] += promedio(Object.values(formas));
+      const r = simularPartido(equipo, rival, rep * 1000 + p + 1);
+      sumaPuntos[p] += r.golesLocal > r.golesVisitante ? 1 : r.golesLocal === r.golesVisitante ? 0.5 : 0;
+
+      const horas = p % 2 === 0 ? 6 : 18;
+      const nuevas: Record<string, number> = {};
+      for (const [id, f] of Object.entries(r.formaFinalLocal)) nuevas[id] = recuperarForma(f, horas);
+      formas = nuevas;
+    }
+  }
+
+  console.log(`\n=== Semana sin rotar (${repeticiones} semanas, 13 fechas) ===`);
+  console.log('Fecha  Momento   Forma inicial   % de puntos');
+  for (let p = 0; p < fechas; p++) {
+    const momento = p % 2 === 0 ? 'mañana' : 'tarde';
+    console.log(
+      `${String(p + 1).padEnd(7)}${momento.padEnd(10)}${(sumaForma[p] / repeticiones).toFixed(1).padEnd(16)}${((sumaPuntos[p] / repeticiones) * 100).toFixed(1)}`,
+    );
+  }
+}
+
+simularSemanaSinRotar(300);

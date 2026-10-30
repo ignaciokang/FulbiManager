@@ -1,0 +1,564 @@
+:root {
+  --bg: #0e1218;
+  --bg-elev: #141a23;
+  --panel: #1a212d;
+  --panel-2: #212a39;
+  --borde: #2b3446;
+  --texto: #e8ecf3;
+  --suave: #8f9bb0;
+  --club: #2f7df6;
+  --club-suave: color-mix(in srgb, var(--club) 18%, transparent);
+  --alerta: #ff9f43;
+  --seleccion: #ffd43b;
+  --radio: 8px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--texto);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 14px;
+}
+
+/* ---------- Estructura general ---------- */
+.app {
+  display: grid;
+  grid-template-columns: 210px 1fr;
+  min-height: 100vh;
+}
+
+.contenido {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar {
+  background: var(--bg-elev);
+  border-right: 1px solid var(--borde);
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar-logo {
+  padding: 18px 16px;
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 0.3px;
+  border-bottom: 1px solid var(--borde);
+  border-left: 4px solid var(--club);
+}
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 8px;
+  gap: 2px;
+}
+
+.sidebar-item {
+  text-align: left;
+  background: transparent;
+  color: var(--suave);
+  border: none;
+  border-left: 3px solid transparent;
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.sidebar-item:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.sidebar-item-activo {
+  background: var(--club-suave);
+  color: var(--texto);
+  border-left-color: var(--club);
+  font-weight: 600;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 24px;
+  background: var(--bg-elev);
+  border-bottom: 2px solid var(--club);
+}
+
+.topbar-titulo {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  font-size: 15px;
+}
+
+.topbar-equipo {
+  font-weight: 700;
+}
+
+.topbar-sep {
+  color: var(--suave);
+}
+
+.topbar-color {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--suave);
+}
+
+.topbar-color input[type='color'] {
+  width: 32px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--borde);
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.grilla {
+  display: grid;
+  grid-template-columns: minmax(320px, 460px) 1fr;
+  gap: 16px;
+  padding: 16px 24px;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  padding: 16px;
+}
+
+.panel h2 {
+  margin: 0 0 12px;
+  padding-bottom: 8px;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--suave);
+  border-bottom: 1px solid var(--borde);
+}
+
+.panel-ancho {
+  grid-column: 1 / -1;
+}
+
+/* ---------- Controles ---------- */
+.controles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-end;
+  margin-bottom: 12px;
+}
+
+.controles label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--suave);
+}
+
+select,
+input[type='number'] {
+  background: var(--bg);
+  color: var(--texto);
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 14px;
+}
+
+select:focus,
+input[type='number']:focus {
+  outline: 1px solid var(--club);
+}
+
+input[type='number'] {
+  width: 80px;
+}
+
+button {
+  background: var(--panel-2);
+  color: var(--texto);
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  padding: 7px 12px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--club);
+}
+
+.boton-principal {
+  background: var(--club);
+  border-color: var(--club);
+  color: #fff;
+  font-weight: 600;
+}
+
+.ayuda {
+  font-size: 12px;
+  color: var(--suave);
+  margin: 8px 0 12px;
+}
+
+/* ---------- Pastillas, valores y barras ---------- */
+.pastilla {
+  display: inline-block;
+  min-width: 34px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: 0.4px;
+}
+
+.pastilla-por {
+  background: rgba(224, 179, 0, 0.18);
+  color: #f0c419;
+}
+
+.pastilla-def {
+  background: rgba(59, 130, 246, 0.2);
+  color: #6ea8ff;
+}
+
+.pastilla-med {
+  background: rgba(47, 191, 113, 0.18);
+  color: #43d88a;
+}
+
+.pastilla-del {
+  background: rgba(239, 68, 68, 0.2);
+  color: #ff7b7b;
+}
+
+.valor-stat {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.barra-forma {
+  width: 56px;
+  height: 4px;
+  background: var(--bg);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.barra-forma-relleno {
+  height: 100%;
+}
+
+/* ---------- Cancha ---------- */
+.cancha {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  aspect-ratio: 3 / 4;
+  margin: 0 auto;
+  background: repeating-linear-gradient(180deg, #1b6e39 0, #1b6e39 12.5%, #1f7a3d 12.5%, #1f7a3d 25%);
+  border: 2px solid rgba(216, 245, 225, 0.8);
+  border-radius: 6px;
+}
+
+.cancha-centro {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-top: 2px solid rgba(216, 245, 225, 0.5);
+}
+
+.cancha-area {
+  position: absolute;
+  left: 25%;
+  width: 50%;
+  height: 14%;
+  border: 2px solid rgba(216, 245, 225, 0.5);
+}
+
+.cancha-area-arriba {
+  top: 0;
+  border-top: none;
+}
+
+.cancha-area-abajo {
+  bottom: 0;
+  border-bottom: none;
+}
+
+.ficha {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 64px;
+  padding: 4px 6px;
+  background: rgba(14, 18, 24, 0.9);
+  border: 2px solid transparent;
+  border-radius: var(--radio);
+  line-height: 1.15;
+}
+
+.ficha-nombre {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ficha-forma {
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.ficha-seleccionada {
+  border-color: var(--seleccion);
+}
+
+.ficha-fuera {
+  border-color: var(--alerta);
+}
+
+/* ---------- Resultados ---------- */
+.resultados .bloque {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--borde);
+}
+
+.resultados h3 {
+  margin: 0 0 6px;
+  font-size: 18px;
+}
+
+.detalle {
+  margin: 4px 0;
+  font-size: 13px;
+  color: var(--suave);
+}
+
+.eventos {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  max-height: 260px;
+  overflow-y: auto;
+  font-size: 13px;
+}
+
+.eventos li {
+  padding: 3px 0;
+  color: var(--suave);
+}
+
+.eventos .evento-gol {
+  color: var(--texto);
+  font-weight: 600;
+}
+
+.evento-min {
+  display: inline-block;
+  width: 34px;
+  color: var(--suave);
+}
+
+/* ---------- Tabla de plantel ---------- */
+.tabla-scroll {
+  overflow-x: auto;
+}
+
+.tabla {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+}
+
+.tabla th {
+  position: sticky;
+  top: 0;
+  background: var(--panel-2);
+  color: var(--suave);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 7px 8px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.tabla td {
+  padding: 5px 8px;
+  text-align: center;
+  border-bottom: 1px solid var(--borde);
+  white-space: nowrap;
+}
+
+.tabla th:first-child,
+.tabla td:first-child {
+  text-align: left;
+}
+
+.celda-nombre {
+  font-weight: 600;
+}
+
+.celda-forma {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.tabla input[type='number'] {
+  width: 56px;
+  padding: 3px 5px;
+}
+
+.estado {
+  font-size: 11px;
+  color: var(--suave);
+}
+
+.estado-titular {
+  color: var(--texto);
+  font-weight: 600;
+}
+
+.fila-titular {
+  background: var(--club-suave);
+}
+
+.fila-elegible {
+  cursor: pointer;
+}
+
+.fila-elegible:hover {
+  background: rgba(255, 212, 59, 0.12);
+}
+
+@media (max-width: 900px) {
+  .app {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  .grilla {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Pantalla Club ---------- */
+.club-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+  padding: 16px 24px;
+  align-items: start;
+}
+
+input[type='text'] {
+  background: var(--bg);
+  color: var(--texto);
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 14px;
+  width: 180px;
+}
+
+input[type='text']:focus {
+  outline: 1px solid var(--club);
+}
+
+.campo-color {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--suave);
+}
+
+.campo-color input[type='color'] {
+  width: 56px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.club-vista-previa {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: var(--bg);
+  border-radius: var(--radio);
+  margin-bottom: 12px;
+}
+
+.club-vista-grande {
+  display: flex;
+  justify-content: center;
+  padding: 16px;
+  background: var(--bg);
+  border-radius: var(--radio);
+  margin-bottom: 12px;
+}
+
+.pestanas {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.pestana-activa {
+  background: var(--club-suave);
+  border-color: var(--club);
+}
+
+.controles label.casilla {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 13px;
+}
+
+.topbar-titulo {
+  align-items: center;
+  gap: 10px;
+}

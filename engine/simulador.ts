@@ -1,10 +1,11 @@
 import { crearRng, Rng } from './rng';
-import type { Equipo, Estilo, Evento, Formacion, Jugador, Resultado } from './tipos';
+import { consumoTotalPartido, factorRendimiento } from './forma';
+import type { Equipo, Estilo, Evento, Formacion, Resultado } from './tipos';
 
 const TURNOS = 50;
 
-const limitar = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 const prom = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
+const limitar = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
 // Modificadores por estilo de juego
 const ESTILOS: Record<Estilo, { posesion: number; avance: number }> = {
@@ -30,57 +31,61 @@ interface Lineas {
   avance: number;
 }
 
-function calcularLineas(eq: Equipo): Lineas {
-  const por = eq.jugadores.filter((j) => j.posicion === 'POR');
-  const defs = eq.jugadores.filter((j) => j.posicion === 'DEF');
-  const meds = eq.jugadores.filter((j) => j.posicion === 'MED');
-  const dels = eq.jugadores.filter((j) => j.posicion === 'DEL');
-  const f = FORMACIONES[eq.formacion];
-  const e = ESTILOS[eq.estilo];
+// Calcula el nivel de cada línea teniendo en cuenta la energía actual de cada jugador.
+function calcularLineas(eq: Equipo, energia: number[]): Lineas {
+  const con = eq.jugadores.map((j, i) => ({ j, f: factorRendimiento(energia[i]) }));
+  const por = con.filter((x) => x.j.posicion === 'POR');
+  const defs = con.filter((x) => x.j.posicion === 'DEF');
+  const meds = con.filter((x) => x.j.posicion === 'MED');
+  const dels = con.filter((x) => x.j.posicion === 'DEL');
+  const fm = FORMACIONES[eq.formacion];
+  const es = ESTILOS[eq.estilo];
 
   const def =
     prom(
       defs.map(
-        (j) =>
-          j.barrida * 0.3 + j.anticipacion * 0.3 + j.fuerza * 0.2 + j.garra * 0.1 + j.inteligencia * 0.1,
+        ({ j, f }) =>
+          (j.barrida * 0.3 + j.anticipacion * 0.3 + j.fuerza * 0.2 + j.garra * 0.1 + j.inteligencia * 0.1) * f,
       ),
-    ) * f.def;
+    ) * fm.def;
 
   const med =
     prom(
       meds.map(
-        (j) =>
-          j.paseCorto * 0.3 +
-          j.tecnica * 0.2 +
-          j.inteligencia * 0.2 +
-          j.paseLargo * 0.1 +
-          j.gambeta * 0.1 +
-          j.resistencia * 0.1,
+        ({ j, f }) =>
+          (j.paseCorto * 0.3 +
+            j.tecnica * 0.2 +
+            j.inteligencia * 0.2 +
+            j.paseLargo * 0.1 +
+            j.gambeta * 0.1 +
+            j.resistencia * 0.1) *
+          f,
       ),
-    ) * f.med;
+    ) * fm.med;
 
   const ata =
     prom(
       dels.map(
-        (j) =>
-          j.velocidad * 0.25 +
-          j.gambeta * 0.25 +
-          j.remate * 0.2 +
-          j.tecnica * 0.1 +
-          j.fuerza * 0.1 +
-          j.inteligencia * 0.1,
+        ({ j, f }) =>
+          (j.velocidad * 0.25 +
+            j.gambeta * 0.25 +
+            j.remate * 0.2 +
+            j.tecnica * 0.1 +
+            j.fuerza * 0.1 +
+            j.inteligencia * 0.1) *
+          f,
       ),
-    ) * f.ata;
+    ) * fm.ata;
 
-  const portero = prom(por.map((j) => j.reflejos * 0.7 + j.juegoAereo * 0.3));
+  const portero = prom(por.map(({ j, f }) => (j.reflejos * 0.7 + j.juegoAereo * 0.3) * f));
 
   // El pelotazo rinde más si los mediocampistas tienen buen pase largo
-  let avance = e.avance;
+  let avance = es.avance;
   if (eq.estilo === 'pelotazo') {
-    avance += (prom(meds.map((j) => j.paseLargo)) - 60) / 500;
+    avance += (prom(meds.map(({ j, f }) => j.paseLargo * f)) - 60) / 500;
   }
 
-  return { def, med, ata, portero, posesion: e.posesion, avance };
+  return { def, med, ata, portero, posesion: es.posesion, avance };
 }
 
 function elegirPonderado<T>(items: T[], pesos: number[], rng: Rng): T {
@@ -93,20 +98,27 @@ function elegirPonderado<T>(items: T[], pesos: number[], rng: Rng): T {
   return items[items.length - 1];
 }
 
-function elegirTirador(eq: Equipo, rng: Rng): Jugador {
+// Devuelve el índice del jugador que remata, ponderado por posición, remate y energía.
+function elegirTirador(eq: Equipo, energia: number[], rng: Rng): number {
   const pesoPos = { POR: 0, DEF: 0.5, MED: 2, DEL: 5 } as const;
-  const pesos = eq.jugadores.map((j) => pesoPos[j.posicion] * (j.remate / 50));
-  return elegirPonderado(eq.jugadores, pesos, rng);
+  const pesos = eq.jugadores.map(
+    (j, i) => pesoPos[j.posicion] * ((j.remate * factorRendimiento(energia[i])) / 50),
+  );
+  const indices = eq.jugadores.map((_, i) => i);
+  return elegirPonderado(indices, pesos, rng);
+}
+
+function mapaForma(eq: Equipo, energia: number[]): Record<string, number> {
+  return Object.fromEntries(eq.jugadores.map((j, i) => [j.id, energia[i]]));
 }
 
 export function simularPartido(local: Equipo, visitante: Equipo, semilla: number): Resultado {
   const rng = crearRng(semilla);
-  const L = calcularLineas(local);
-  const V = calcularLineas(visitante);
 
-  const fuerzaPosL = L.med * L.posesion;
-  const fuerzaPosV = V.med * V.posesion;
-  const pPosesionLocal = fuerzaPosL / (fuerzaPosL + fuerzaPosV);
+  const energiaL = local.jugadores.map((j) => j.forma);
+  const energiaV = visitante.jugadores.map((j) => j.forma);
+  const gastoL = local.jugadores.map((j) => consumoTotalPartido(j) / TURNOS);
+  const gastoV = visitante.jugadores.map((j) => consumoTotalPartido(j) / TURNOS);
 
   const eventos: Evento[] = [];
   let golesLocal = 0;
@@ -117,12 +129,24 @@ export function simularPartido(local: Equipo, visitante: Equipo, semilla: number
 
   for (let t = 0; t < TURNOS; t++) {
     const minuto = Math.max(1, Math.round(((t + 1) * 90) / TURNOS));
+
+    // Niveles de línea con la energía actual; después se gasta energía para el turno siguiente
+    const L = calcularLineas(local, energiaL);
+    const V = calcularLineas(visitante, energiaV);
+    for (let i = 0; i < energiaL.length; i++) energiaL[i] = Math.max(0, energiaL[i] - gastoL[i]);
+    for (let i = 0; i < energiaV.length; i++) energiaV[i] = Math.max(0, energiaV[i] - gastoV[i]);
+
+    const fuerzaPosL = L.med * L.posesion;
+    const fuerzaPosV = V.med * V.posesion;
+    const pPosesionLocal = fuerzaPosL / (fuerzaPosL + fuerzaPosV);
+
     const ataca: 'local' | 'visitante' = rng() < pPosesionLocal ? 'local' : 'visitante';
     if (ataca === 'local') turnosLocal++;
 
     const A = ataca === 'local' ? L : V;
     const D = ataca === 'local' ? V : L;
     const eqA = ataca === 'local' ? local : visitante;
+    const energiaA = ataca === 'local' ? energiaL : energiaV;
 
     // 1) ¿Avanza hasta zona de remate?
     const pAvance = limitar(0.45 + (A.ata - D.def) / 150 + A.avance, 0.15, 0.75);
@@ -131,15 +155,18 @@ export function simularPartido(local: Equipo, visitante: Equipo, semilla: number
     // 2) ¿Llega a rematar?
     if (rng() >= 0.66) continue;
 
-    const tirador = elegirTirador(eqA, rng);
+    const idxTirador = elegirTirador(eqA, energiaA, rng);
+    const tirador = eqA.jugadores[idxTirador];
+    const fTirador = factorRendimiento(energiaA[idxTirador]);
     if (ataca === 'local') rematesLocal++;
     else rematesVisitante++;
 
     // 3) ¿Es gol?
-    const tiro =
+    const tiroBase =
       eqA.estilo === 'pelotazo'
         ? tirador.cabezazo * 0.6 + tirador.remate * 0.4
         : tirador.remate * 0.7 + tirador.tecnica * 0.3;
+    const tiro = tiroBase * fTirador;
     const pGol = limitar(0.29 + (tiro - D.portero) / 250, 0.04, 0.6);
 
     if (rng() < pGol) {
@@ -147,7 +174,7 @@ export function simularPartido(local: Equipo, visitante: Equipo, semilla: number
       else golesVisitante++;
       eventos.push({ minuto, tipo: 'gol', equipo: ataca, jugador: tirador.nombre });
     } else {
-      const tipo = rng() < 0.5 ? 'atajada' : 'desviado';
+      const tipo: Evento['tipo'] = rng() < 0.5 ? 'atajada' : 'desviado';
       eventos.push({ minuto, tipo, equipo: ataca, jugador: tirador.nombre });
     }
   }
@@ -159,5 +186,7 @@ export function simularPartido(local: Equipo, visitante: Equipo, semilla: number
     posesionLocal: Math.round((turnosLocal / TURNOS) * 100),
     rematesLocal,
     rematesVisitante,
+    formaFinalLocal: mapaForma(local, energiaL),
+    formaFinalVisitante: mapaForma(visitante, energiaV),
   };
 }

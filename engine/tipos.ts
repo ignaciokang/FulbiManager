@@ -25,6 +25,7 @@ export interface Jugador extends Record<NombreStat, number> {
   id: string;
   nombre: string;
   posicion: Posicion;
+  forma: number; // 0-100, se arrastra de un partido al siguiente
 }
 
 export interface Equipo {
@@ -48,4 +49,6 @@ export interface Resultado {
   posesionLocal: number; // porcentaje 0-100
   rematesLocal: number;
   rematesVisitante: number;
+  formaFinalLocal: Record<string, number>; // id de jugador -> forma al terminar el partido
+  formaFinalVisitante: Record<string, number>;
 }
