@@ -1,9 +1,15 @@
-export type Seccion = 'tacticas' | 'club';
+export type Seccion = 'tacticas' | 'plantilla' | 'editar' | 'parada' | 'capitanes' | 'motor' | 'club' | 'estadio' | 'caras';
 
 const SECCIONES: { id: Seccion | null; nombre: string }[] = [
   { id: 'tacticas', nombre: 'Tácticas' },
+  { id: 'plantilla', nombre: 'Plantilla' },
+  { id: 'editar', nombre: 'Editar jugador' },
+  { id: 'parada', nombre: 'Pelota parada' },
+  { id: 'capitanes', nombre: 'Capitanía' },
+  { id: 'motor', nombre: 'Partido' },
   { id: 'club', nombre: 'Club' },
-  { id: null, nombre: 'Plantel' },
+  { id: 'estadio', nombre: 'Estadio' },
+  { id: 'caras', nombre: 'Caras (prueba)' },
   { id: null, nombre: 'Entrenamiento' },
   { id: null, nombre: 'Mercado' },
   { id: null, nombre: 'Liga' },

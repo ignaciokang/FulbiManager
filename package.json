@@ -5,7 +5,15 @@
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",
-    "probar": "tsx engine/probar.ts"
+    "probar": "tsx engine/probar.ts",
+    "probar:espacial": "tsx engine/espacial/probarEspacial.ts",
+    "probar:estilos": "tsx engine/espacial/probarEstilos.ts",
+    "probar:balance": "tsx engine/espacial/probarBalance.ts",
+    "probar:liga": "tsx engine/espacial/probarLiga.ts",
+    "probar:festejo": "tsx engine/espacial/probarFesteja.ts",
+    "probar:roles": "tsx engine/espacial/probarRoles.ts 14",
+    "probar:barras": "tsx engine/espacial/probarBarras.ts 14",
+    "probar:entrenamiento": "tsx engine/probarEntrenamiento.ts 8"
   },
   "keywords": [],
   "author": "",
@@ -21,6 +29,8 @@
     "vite": "^8.3.5"
   },
   "dependencies": {
+    "@dicebear/collection": "^9.4.2",
+    "@dicebear/core": "^9.4.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   }

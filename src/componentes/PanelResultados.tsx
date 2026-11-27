@@ -1,4 +1,5 @@
-import type { Resultado } from '../../engine/tipos';
+import type { Equipo, Resultado } from '../../engine/tipos';
+import type { Slot } from '../formaciones';
 
 export interface ResumenMuchos {
   partidos: number;
@@ -15,6 +16,11 @@ export interface ResumenMuchos {
 export interface UltimoPartido {
   resultado: Resultado;
   formaFinalMia: number;
+  // para reproducir el partido con fichas
+  local: Equipo;
+  visitante: Equipo;
+  slotsLocal: Slot[];
+  slotsVisitante: Slot[];
 }
 
 interface Props {
@@ -41,15 +47,6 @@ export function PanelResultados({ ultimo, muchos }: Props) {
             {ultimo.resultado.rematesLocal} - {ultimo.resultado.rematesVisitante} | Forma final promedio de mi
             equipo: {ultimo.formaFinalMia.toFixed(1)}
           </p>
-          <ul className="eventos">
-            {ultimo.resultado.eventos.map((ev, i) => (
-              <li key={i} className={ev.tipo === 'gol' ? 'evento-gol' : ''}>
-                <span className="evento-min">{ev.minuto}'</span> {ETIQUETA_EVENTO[ev.tipo]} -{' '}
-                {ev.jugador} ({ev.equipo === 'local' ? 'Mi equipo' : 'Rival'})
-              </li>
-            ))}
-            {ultimo.resultado.eventos.length === 0 && <li>Sin remates en el partido.</li>}
-          </ul>
         </div>
       )}
       {muchos && (
