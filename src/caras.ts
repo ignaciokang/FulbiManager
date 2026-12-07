@@ -145,7 +145,11 @@ function ladoColor(seccion: string, color: string): string {
   const circ = [31.9, 89.9].map((x) => `<circle cx="${x}" cy="24" r="6" fill="#${color}"/>`).join('');
   return seccion.replace(/<\/g>\s*$/, '') + `<clipPath id="ls"><path d="${d}"/></clipPath><g clip-path="url(#ls)">${circ}</g></g>`;
 }
-export type ParteCara = 'cabeza' | 'cuello';
+export type ParteCara = 'cabeza' | 'cuello' | 'atras';
+// Altura (en el lienzo de 280 de la cara) desde la que el pelo largo pasa por detrás del cuello
+const CORTE_PELO = 190;
+// 'cabeza' = cabeza sin el pelo que cae por debajo del mentón; 'atras' = cabeza completa (de ahí sale ese pelo, que va detrás del cuerpo); 'cuello' = cuello y pecho sin pelo
+export const corteLocalPelo = (seed: number): number => 2 + 0.5303 * (CORTE_PELO + (DY_CARA[configDeSemilla(seed).forma] ?? 0)) - 4.24; // en el lienzo de 140 de la imagen
 // parte: 'cuello' = cabeza con cuello y pecho de piel (va debajo de la camiseta); 'cabeza' = solo la cabeza, sin cuello (va encima)
 export function svgCara(cfg: ConfigCara, colorCamiseta: string, parte?: ParteCara): string {
   const opciones: Record<string, unknown> = {
@@ -161,7 +165,7 @@ export function svgCara(cfg: ConfigCara, colorCamiseta: string, parte?: ParteCar
     eyebrows: [cfg.cejas],
     mouth: [cfg.boca],
     top: cfg.peloEstilo === 'none' ? ['shortFlat'] : [cfg.peloEstilo],
-    topProbability: cfg.peloEstilo === 'none' ? 0 : 100,
+    topProbability: cfg.peloEstilo === 'none' || parte === 'cuello' ? 0 : 100,
     facialHair: cfg.barba === 'none' ? ['beardLight'] : [cfg.barba],
     facialHairProbability: cfg.barba === 'none' ? 0 : 100,
     accessories: ['round'],
@@ -183,7 +187,7 @@ export function svgCara(cfg: ConfigCara, colorCamiseta: string, parte?: ParteCar
   const atrasIA = cfg.peloEstilo.endsWith('IA') ? pelosAtrasIA[cfg.peloEstilo.slice(0, -2)] : undefined;
   const atras = pelosAtras[cfg.peloEstilo];
   const capaAtras = atrasIA ? `<g transform="translate(-1)">${atrasIA('#' + cfg.peloColor)}</g>` : atras ? atras(cfg.peloColor) : '';
-  if (capaAtras) svg = svg.replace('<path d="M132 36', `<g transform="${escala}">${capaAtras}</g><path d="M132 36`);
+  if (capaAtras && parte !== 'cuello') svg = svg.replace('<path d="M132 36', `<g${parte === 'cabeza' ? ' clip-path="url(#hcut)"' : ''}><g transform="${escala}">${capaAtras}</g></g><path d="M132 36`);
   // vincha de jugador (sobre el pelo, antes de los accesorios)
   if (cfg.vincha)
     svg = svg.replace(
@@ -235,6 +239,22 @@ export function svgCara(cfg: ConfigCara, colorCamiseta: string, parte?: ParteCar
   svg = svg.replace('<g transform="translate(78 134)">', chin + detallesBajo(ancho, cfg.detalle ?? 'ninguno', colorCamiseta) + '<g transform="translate(78 134)">');
   const sobre = detallesSobre(cfg.detalle ?? 'ninguno');
   if (sobre) svg = svg.replace('<g transform="translate(62 42)">', sobre + '<g transform="translate(62 42)">');
+  if (parte === 'cabeza') {
+    // el pelo que cae por debajo del mentón se recorta: esa parte se dibuja aparte, detrás del cuerpo
+    const marca = '<g transform="translate(62 42)">';
+    const ini = svg.indexOf(marca);
+    if (ini >= 0) {
+      let prof = 0, fin = -1;
+      const re = /<g[\s>]|<\/g>/g;
+      re.lastIndex = ini;
+      for (let m = re.exec(svg); m; m = re.exec(svg)) {
+        prof += m[0] === '</g>' ? -1 : 1;
+        if (prof === 0) { fin = m.index + 4; break; }
+      }
+      if (fin > 0) svg = svg.slice(0, ini) + '<g clip-path="url(#hcut)">' + svg.slice(ini, fin) + '</g>' + svg.slice(fin);
+    }
+    svg = svg.replace(/(<svg[^>]*>)/, `$1<defs><clipPath id="hcut"><rect x="-200" y="-200" width="700" height="${CORTE_PELO + dy + 200}"/></clipPath></defs>`);
+  }
   if (parte) {
     // Solo cabeza y cuello: se saca la ropa y el cuello de camiseta que trae el dibujo (el cuerpo completo trae la suya)
     svg = svg.replace(/<g transform="translate\(0 170\)">[\s\S]*?<\/g>/, '');
@@ -243,6 +263,8 @@ export function svgCara(cfg: ConfigCara, colorCamiseta: string, parte?: ParteCar
     if (parte === 'cuello') svg = svg.replace(hombros, 'l-4 6v12q0 10-23 22v60h102v-60q-23-12-23-22v-12l-4-6'); // cuello que se abre hacia el pecho
     else {
       svg = svg.replace(hombros, 'q12 8 24 8t24-8'); // la cabeza termina en el mentón
+      // el dibujo trae un cuello corto debajo del mentón: se saca y la cara termina en el contorno de la mandíbula
+      svg = svg.replace(/V\d+(?:\.\d+)?q12 8 24 8t24-8V(\d+(?:\.\d+)?)/, (_, b) => `Q132 ${(Number(b) + 5).toFixed(2)} 156 ${b}`);
       svg = svg.replace(/<path d="M108 180\.61v8[^>]*\/>/, '');
     }
   }

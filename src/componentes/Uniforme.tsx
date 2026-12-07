@@ -5,17 +5,17 @@ import { luzDe, coloresMediasDe, coloresPantalonDe, estiloMediasDe, estiloPantal
 export const PANTALON = 'M54 224 L146 224 L150 322 L108 322 L100 282 L92 322 L50 322 Z';
 
 export const ESTILOS_PANTALON: { valor: NonNullable<ConfigCamiseta['estiloPantalon']>; etiqueta: string }[] = [
-  { valor: 'liso', etiqueta: 'Liso' },
   { valor: 'franjaLateral', etiqueta: 'Franja lateral' },
   { valor: 'franjaDoble', etiqueta: 'Franjas finas' },
   { valor: 'ribete', etiqueta: 'Ribete abajo' },
   { valor: 'tiras', etiqueta: 'Tiras abajo' },
+  { valor: 'tiraUnica', etiqueta: 'Tira abajo (entre dos tonos)' },
   { valor: 'cinturon', etiqueta: 'Cinturón ancho' },
   { valor: 'mitades', etiqueta: 'Dos tonos' },
   { valor: 'degradado', etiqueta: 'Degradé' },
+  { valor: 'liso', etiqueta: 'Liso' },
 ];
 export const ESTILOS_MEDIAS: { valor: NonNullable<ConfigCamiseta['estiloMedias']>; etiqueta: string }[] = [
-  { valor: 'lisas', etiqueta: 'Lisas' },
   { valor: 'franja', etiqueta: 'Una franja' },
   { valor: 'doble', etiqueta: 'Dos franjas' },
   { valor: 'tres', etiqueta: 'Tres franjas' },
@@ -23,6 +23,7 @@ export const ESTILOS_MEDIAS: { valor: NonNullable<ConfigCamiseta['estiloMedias']
   { valor: 'tope', etiqueta: 'Tope' },
   { valor: 'mitad', etiqueta: 'Dos tonos' },
   { valor: 'vertical', etiqueta: 'Franja vertical' },
+  { valor: 'lisas', etiqueta: 'Lisas' },
 ];
 
 export function Pantalon({ camiseta, uid, contorno = 'rgba(0,0,0,0.35)' }: { camiseta: ConfigCamiseta; uid: string; contorno?: string }) {
@@ -50,6 +51,10 @@ export function Pantalon({ camiseta, uid, contorno = 'rgba(0,0,0,0.35)' }: { cam
     case 'tiras':
       detalle = <g>{[304, 314].map((y, i) => <rect key={i} x="40" y={y} width="120" height="5" fill={i === 0 ? c2 : c3} />)}</g>;
       break;
+    case 'tiraUnica':
+      // base del primer color, una tira del segundo y otra vez el primero hasta el bajo; el tercer color son dos hilos finos a los lados de la tira
+      detalle = <g><rect x="40" y="306" width="120" height="8" fill={c2} />{cs.length > 2 && <g fill={c3}><rect x="40" y="303" width="120" height="3" /><rect x="40" y="314" width="120" height="3" /></g>}</g>;
+      break;
     case 'cinturon':
       detalle = <g><rect x="40" y="224" width="120" height="13" fill={c2} />{cs.length > 2 && <rect x="40" y="237" width="120" height="3" fill={c3} />}</g>;
       break;
@@ -57,7 +62,8 @@ export function Pantalon({ camiseta, uid, contorno = 'rgba(0,0,0,0.35)' }: { cam
       detalle = <g><rect x="100" y="220" width="60" height="110" fill={c2} />{cs.length > 2 && <rect x="98.5" y="220" width="3" height="110" fill={c3} />}</g>;
       break;
     case 'degradado':
-      detalle = <rect x="40" y="220" width="120" height="110" fill={`url(#${grad})`} />;
+      // con un tercer color, ese color es la franja de abajo y el degradé llega hasta ella
+      detalle = <g><rect x="40" y="220" width="120" height={cs.length > 2 ? 94 : 110} fill={`url(#${grad})`} />{cs.length > 2 && <rect x="40" y="314" width="120" height="16" fill={c3} />}</g>;
       break;
     default:
       detalle = null;
@@ -96,7 +102,7 @@ export function Media({ camiseta, x, uid, larga = true }: { camiseta: ConfigCami
   const banda = (y: number, h: number, fill: string, k: number) => <rect key={k} x={X} y={y} width={24} height={h} fill={fill} />;
   let detalle: ReactElement | ReactElement[] | null = null;
   switch (estilo) {
-    case 'franja': detalle = banda(354, 7, c2, 0); break;
+    case 'franja': detalle = [cs.length > 2 ? banda(352, 11, c3, 1) : null, banda(354, 7, c2, 0)].filter(Boolean) as ReactElement[]; break; // el tercer color hace los bordes de la franja
     case 'doble': detalle = [banda(350, 5, c2, 0), banda(358, 5, c3, 1)]; break;
     case 'tres': detalle = [banda(344, 4, c2, 0), banda(351, 4, c3, 1), banda(358, 4, c2, 2)]; break;
     case 'aros': detalle = [344, 354, 364, 374].map((y, i) => banda(y, 5, i % 2 === 0 ? c2 : c3, i)); break;

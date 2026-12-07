@@ -1,9 +1,9 @@
-import { LADOS, ZONAS_CAMPO, conocimientoEn, factorPuesto, puestoId } from '../../engine/conocimiento';
+import { MapaConocimiento } from './MapaConocimiento';
+import { conocimientoEn, factorPuesto } from '../../engine/conocimiento';
 import type { Jugador } from '../../engine/tipos';
 import { FLECHAS } from '../../engine/roles';
-import { PUESTOS_VAL, buscarPuestoVal, nombreDe, nombreMezcla, puestosPermitidos, valoracion, valoracionMezcla } from '../../engine/valoracion';
+import { buscarPuestoVal, nombreDe, puestosPermitidos } from '../../engine/valoracion';
 import type { PuestoVal, RolMezcla } from '../../engine/valoracion';
-import { colorForma, colorValor } from '../utilidades';
 import type { AjusteSlot, Slot } from '../formaciones';
 import { PanelBarras } from './PanelBarras';
 
@@ -18,8 +18,6 @@ interface Props {
   onPracticar: () => void;
 }
 
-const NOMBRE_LADO = { I: 'Izq.', C: 'Centro', D: 'Der.' } as const;
-const NOMBRE_ZONA = { DEL: 'Ataque', MED: 'Medio', DEF: 'Defensa' } as const;
 
 export function EditorPuesto({ slot, ajuste, onCambiar, jugador, puesto, puestoAuto, roles, onPracticar }: Props) {
   if (slot.posicion === 'POR') {
@@ -43,7 +41,7 @@ export function EditorPuesto({ slot, ajuste, onCambiar, jugador, puesto, puestoA
   }
   const conocimiento = jugador ? conocimientoEn(jugador, puesto) : null;
 
-  const lado = (puesto.split('-')[1] ?? 'C') as 'I' | 'C' | 'D';
+  const lado = (puesto.split('-')[1]?.[0] ?? 'C') as 'I' | 'C' | 'D';
   const permitidos = puestosPermitidos(slot.posicion, lado);
   // si hay un rol guardado que ya no está disponible acá, se sigue mostrando hasta que se cambie
   const guardado = roles[0] && !permitidos.some((p) => p.id === roles[0].id) ? buscarPuestoVal(roles[0].id) : null;
@@ -78,53 +76,13 @@ export function EditorPuesto({ slot, ajuste, onCambiar, jugador, puesto, puestoA
           </select>
         </label>
       </div>
-      {jugador && (
-        <div className="valoraciones">
-          <div className="conocimiento-titulo">
-            Valoración de {jugador.nombre} como <b>{nombreMezcla(roles, lado)}</b>:{' '}
-            <b style={{ color: colorValor(valoracionMezcla(jugador, roles)) }}>{valoracionMezcla(jugador, roles)}</b>
-          </div>
-          <div className="valoraciones-lista">
-            {PUESTOS_VAL.map((p) => ({ p, v: valoracion(jugador, p) }))
-              .sort((a, b) => b.v - a.v)
-              .map(({ p, v }) => (
-                <div key={p.id} className={`valoracion-fila ${roles.some((r) => r.id === p.id) ? 'conocimiento-actual' : ''}`}>
-                  <span>{nombreDe(p, lado)}</span>
-                  <b style={{ color: colorValor(v) }}>{v}</b>
-                </div>
-              ))}
-          </div>
-        </div>
-      )}
       {jugador && conocimiento !== null && (
         <div className="conocimiento">
           <div className="conocimiento-titulo">
             Conocimiento de {jugador.nombre} en este puesto: <b>{Math.round(conocimiento)}%</b> · rinde al{' '}
             <b>{Math.round(factorPuesto({ ...jugador, puesto }) * 100)}%</b>
           </div>
-          <div className="conocimiento-mapa">
-            {ZONAS_CAMPO.slice()
-              .reverse()
-              .map((z) =>
-                LADOS.map((l) => {
-                  const id = puestoId(z, l);
-                  const v = Math.round(conocimientoEn(jugador, id));
-                  return (
-                    <div
-                      key={id}
-                      className={`conocimiento-celda ${id === puesto ? 'conocimiento-actual' : ''}`}
-                      style={{ color: colorForma(v) }}
-                      title={`${NOMBRE_ZONA[z]} ${NOMBRE_LADO[l]}`}
-                    >
-                      <small>
-                        {NOMBRE_ZONA[z]} {NOMBRE_LADO[l]}
-                      </small>
-                      {v}%
-                    </div>
-                  );
-                }),
-              )}
-          </div>
+          <MapaConocimiento jugador={jugador} puesto={puesto} />
           <button type="button" onClick={onPracticar}>
             Practicar este puesto (+10)
           </button>

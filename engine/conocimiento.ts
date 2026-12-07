@@ -6,17 +6,31 @@ export type Lado = 'I' | 'C' | 'D';
 export const LADOS: Lado[] = ['I', 'C', 'D'];
 export const ZONAS_CAMPO: Exclude<Posicion, 'POR'>[] = ['DEF', 'MED', 'DEL'];
 
-// Cuánto rinde de menos un jugador que no conoce nada el puesto (0.2 = rinde 20% menos).
-export const PENALIZACION_MAX = 0.2;
+// Cuánto rinde de menos un jugador que no conoce nada el puesto (0.4 = rinde 40% menos, o sea al 60%).
+export const PENALIZACION_MAX = 0.4;
 
 export function ladoDeCol(col: number, columnas = 9): Lado {
   // Bandas: dos columnas de cada lado; el resto es el centro
   return col < 2 ? 'I' : col > columnas - 3 ? 'D' : 'C';
 }
 
-export function puestoId(zona: Posicion, lado: Lado): string {
-  return zona === 'POR' ? 'POR' : `${zona}-${lado}`;
+// El mediocampo central se parte según la fila de la cuadrícula donde juega: fila 4 (la de atrás) = MCD 'MED-CD',
+// fila 3 = MC 'MED-C' y fila 2 (la de adelante) = MCO 'MED-CO'. Sin fila, o en las bandas, vale el puesto de siempre.
+export function puestoId(zona: Posicion, lado: Lado, fila?: number): string {
+  if (zona === 'POR') return 'POR';
+  if (zona === 'MED' && lado === 'C' && fila !== undefined) {
+    if (fila >= 4) return 'MED-CD';
+    if (fila <= 2) return 'MED-CO';
+  }
+  return `${zona}-${lado}`;
 }
+
+// Lado (I, C o D) de un puesto, aunque sea 'MED-CD' o 'MED-CO'
+export const ladoDePuesto = (id: string): Lado => (id.split('-')[1]?.[0] ?? 'C') as Lado;
+
+// Todos los puestos de campo donde se mide el conocimiento
+export const PUESTOS_CAMPO: string[] = [...ZONAS_CAMPO.flatMap((z) => LADOS.map((l) => `${z}-${l}`)), 'MED-CD', 'MED-CO'];
+const ORDEN_CENTRO: Record<string, number> = { 'MED-CD': -1, 'MED-C': 0, 'MED-CO': 1 }; // para medir cercanía dentro del mediocampo central
 
 // Valor guardado del puesto; si nunca se guardó nada, vale 100 en la zona natural y 0 en el resto.
 function base(j: Pick<Jugador, 'posicion' | 'posicionNatural' | 'conocimiento'>, id: string, zona: Posicion): number {
@@ -38,13 +52,18 @@ export function conocimientoEn(
   puesto: string,
 ): number {
   if (puesto === 'POR') return base(j, 'POR', 'POR');
-  const [zonaP, ladoP] = puesto.split('-') as [Exclude<Posicion, 'POR'>, Lado];
+  const [zonaP] = puesto.split('-') as [Exclude<Posicion, 'POR'>];
+  const ladoP = ladoDePuesto(puesto);
   let mejor = 0;
-  for (const z of ZONAS_CAMPO) {
-    for (const l of LADOS) {
-      const valor = base(j, puestoId(z, l), z) * peso(Math.abs(ZONAS_CAMPO.indexOf(z) - ZONAS_CAMPO.indexOf(zonaP)), Math.abs(LADOS.indexOf(l) - LADOS.indexOf(ladoP)));
-      if (valor > mejor) mejor = valor;
-    }
+  for (const id of PUESTOS_CAMPO) {
+    const z = id.split('-')[0] as Exclude<Posicion, 'POR'>;
+    const dz = Math.abs(ZONAS_CAMPO.indexOf(z) - ZONAS_CAMPO.indexOf(zonaP));
+    const dl = Math.abs(LADOS.indexOf(ladoDePuesto(id)) - LADOS.indexOf(ladoP));
+    let p = peso(dz, dl);
+    // Dentro del mediocampo central: MCD, MC y MCO se parecen mucho (el contiguo sirve al 85 %, MCD↔MCO al 70 %)
+    if (id !== puesto && dz === 0 && dl === 0) p = ORDEN_CENTRO[id] !== undefined && ORDEN_CENTRO[puesto] !== undefined ? (Math.abs(ORDEN_CENTRO[id] - ORDEN_CENTRO[puesto]) === 1 ? 0.85 : 0.7) : p;
+    const valor = base(j, id, z) * p;
+    if (valor > mejor) mejor = valor;
   }
   return Math.min(100, mejor);
 }

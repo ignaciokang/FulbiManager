@@ -52,9 +52,9 @@ if (!okP) fallos++;
   };
   // idx 1 = lateral izquierdo, idx 4 = lateral derecho
   const zurdoIzq = factor(1, 'I', 0), zurdoDer = factor(4, 'I', 0), diestroDer = factor(4, 'D', 0), diestroIzq = factor(1, 'D', 0);
-  const cambiado = factor(4, 'I', 0, 'piernaCambiada'), ambas = factor(4, 'I', 0, 'ambasBandas'), ambidiestro = factor(4, 'I', 5);
-  const okC = zurdoIzq > zurdoDer && diestroDer > diestroIzq && cambiado > zurdoDer && ambas > zurdoDer && ambidiestro >= 1;
-  console.log(`${okC ? '  OK ' : ' FALLA'} Carril (0★): zurdo izq ${f(zurdoIzq * 100)} / der ${f(zurdoDer * 100)}; diestro der ${f(diestroDer * 100)} / izq ${f(diestroIzq * 100)}; zurdo por derecha con Pierna cambiada ${f(cambiado * 100)}, con Ambas bandas ${f(ambas * 100)}; ambidiestro (5★) ${f(ambidiestro * 100)}`);
+  const cambiado = factor(4, 'I', 0, 'piernaCambiada'), ambidiestro = factor(4, 'I', 5);
+  const okC = zurdoIzq > zurdoDer && diestroDer > diestroIzq && cambiado > zurdoDer && ambidiestro >= 1;
+  console.log(`${okC ? '  OK ' : ' FALLA'} Carril (0★): zurdo izq ${f(zurdoIzq * 100)} / der ${f(zurdoDer * 100)}; diestro der ${f(diestroDer * 100)} / izq ${f(diestroIzq * 100)}; zurdo por derecha con Pierna cambiada ${f(cambiado * 100)}; ambidiestro (5★) ${f(ambidiestro * 100)}`);
   if (!okC) fallos++;
 }
 if (fallos) throw new Error(`hay ${fallos} fallos`);

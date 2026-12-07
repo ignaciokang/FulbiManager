@@ -1,4 +1,5 @@
 import { factorRendimiento } from '../forma';
+import { PENALIZACION_MAX } from '../conocimiento';
 import { aEquipo } from './anclas';
 import {
   anguloArco,
@@ -13,8 +14,8 @@ import {
 import { vmaxEfectiva } from './fisica';
 import { ANCHO, LARGO, type JugSim, type Mundo, type Vec } from './tipos';
 
-// Rendimiento: baja con el cansancio y también si el jugador no conoce el puesto donde juega (hasta -20%)
-export const rend = (j: JugSim) => factorRendimiento(j.energia) * (0.8 + 0.2 * j.conoc);
+// Rendimiento: baja con el cansancio y también si el jugador no conoce el puesto donde juega (hasta -40%)
+export const rend = (j: JugSim) => factorRendimiento(j.energia) * (1 - PENALIZACION_MAX + PENALIZACION_MAX * j.conoc);
 
 // Valor de tener la pelota en un punto (parecido a "amenaza esperada"): crece hacia el arco rival, más en el centro.
 export function valorZona(eq: 0 | 1, x: number, y: number): number {

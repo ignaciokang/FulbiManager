@@ -47,7 +47,7 @@ export interface Jugador extends Record<NombreStat, number> {
   nombre: string;
   posicion: Posicion;
   forma: number; // 0-100, se arrastra de un partido al siguiente
-  badges?: string[]; // ids de engine/badges.ts (sin repetir): suman a las stats del jugador
+  badges?: string[]; // 'id:nivel' de engine/badges.ts (ej. 'electrico:oro'; un badge una sola vez): suman a las stats del jugador
   tatuajes?: { izq?: 'manga' | 'mangaOrnamental' | 'banda' | 'bandaPuas' | 'tribal' | 'maori' | 'flor' | 'rosa' | 'cruz' | 'numero'; der?: 'manga' | 'mangaOrnamental' | 'banda' | 'bandaPuas' | 'tribal' | 'maori' | 'flor' | 'rosa' | 'cruz' | 'numero'; color?: string; numero?: number }; // tatuajes de brazo (no afectan al motor)
   botin?: { modelo: 'clasico' | 'moderno' | 'dosTonos' | 'rayo' | 'franjas' | 'swoosh' | 'llamas' | 'camuflaje' | 'puntos' | 'chevron' | 'estrella' | 'tigre' | 'felino'; colores: string[] }; // botines propios del jugador (no afectan al motor)
   guantes?: { color: string; puno: string }; // guantes del arquero (solo se dibujan si juega de POR; no afecta al motor)

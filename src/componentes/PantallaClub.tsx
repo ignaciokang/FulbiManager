@@ -5,25 +5,28 @@ import {
 } from '../club';
 import type { CapaCamiseta, ConfigCamiseta, ConfigClub, DetalleManga, DisenoCapa, EstiloCuello } from '../club';
 import { coloresMediasDe, coloresPantalonDe, estiloMediasDe, estiloPantalonDe, MAX_COLORES_PIEZA } from '../club';
-import { capaCon, capasDe, coloresCuelloDe, coloresDe, coloresMangaDe, contrasteDe, MAX_COLORES_CUELLO, MAX_COLORES_MANGA, DISENOS_CAPA, MAX_COLORES, MODELOS_CAMISETA } from '../club';
+import { capaCon, capasDe, coloresCuelloDe, coloresDe, coloresMangaDe, contrasteDe, MAX_COLORES_CUELLO, MAX_COLORES_MANGA, DISENOS_CAPA, MAX_COLORES, MODELOS_CAMISETA, MARCAS_CAMISETA } from '../club';
+import { MarcaDibujo } from './MarcaCamiseta';
 import { Camiseta } from './Camiseta';
-import { CuerpoJugador } from './CuerpoJugador';
+import { CuerpoJugador, guantesDeSemilla } from './CuerpoJugador';
 import { ESTILOS_MEDIAS, ESTILOS_PANTALON, Media, Pantalon } from './Uniforme';
 import { Escudo } from './Escudo';
 import { EditorEscudo } from './EditorEscudo';
 
-// Colores guardados "temporalmente" (duran mientras la pestaña del navegador siga abierta)
+// Colores guardados con 📌: valen para todas las piezas (mangas, cuello, pantalón, medias, escudo)
 const CLAVE_PALETA = 'fulbimanager-colores-guardados';
 const MAX_PALETA = 14;
 let paleta: string[] = (() => {
-  try { return JSON.parse(sessionStorage.getItem(CLAVE_PALETA) ?? '[]') as string[]; } catch { return []; }
+  try { return JSON.parse(localStorage.getItem(CLAVE_PALETA) ?? sessionStorage.getItem(CLAVE_PALETA) ?? '[]') as string[]; } catch { return []; }
 })();
 const oyentes = new Set<() => void>();
 function fijarPaleta(nueva: string[]) {
   paleta = nueva;
-  try { sessionStorage.setItem(CLAVE_PALETA, JSON.stringify(nueva)); } catch { /* sin almacenamiento: vale solo en memoria */ }
+  try { localStorage.setItem(CLAVE_PALETA, JSON.stringify(nueva)); } catch { /* sin almacenamiento: vale solo en memoria */ }
   oyentes.forEach((f) => f());
 }
+// Colores que ya usa el uniforme que se está editando: se ofrecen en todos los selectores
+let enUso: string[] = [];
 function usePaleta() {
   const [, forzar] = useState(0);
   useEffect(() => {
@@ -39,7 +42,11 @@ function SelectorColor({ valor, onChange, aria }: { valor: string; onChange: (v:
   const guardados = usePaleta();
   const [abierto, setAbierto] = useState(false);
   const yaGuardado = guardados.includes(valor.toLowerCase());
+  const usados = enUso.filter((c) => !guardados.includes(c));
   const boton = { padding: '0 5px', fontSize: 11, lineHeight: '22px', height: 24 } as const;
+  const muestra = (c: string) => (
+    <button key={c} type="button" title={c} aria-label={`Usar ${c}`} onClick={() => { onChange(c); setAbierto(false); }} style={{ width: 22, height: 22, padding: 0, borderRadius: 5, background: c, border: c === valor.toLowerCase() ? '2px solid var(--club)' : '1px solid rgba(255,255,255,0.35)', cursor: 'pointer' }} />
+  );
   return (
     <span style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 3 }}>
       <input type="color" value={valor} aria-label={aria} onChange={(e) => onChange(e.target.value)} />
@@ -47,15 +54,18 @@ function SelectorColor({ valor, onChange, aria }: { valor: string; onChange: (v:
       <button type="button" style={boton} title="Usar un color guardado" onClick={() => setAbierto((v) => !v)}>▾</button>
       {abierto && (
         <div style={{ position: 'absolute', top: '100%', left: 0, zIndex: 20, marginTop: 4, padding: 8, background: 'var(--bg-elev)', border: '1px solid var(--borde)', borderRadius: 8, boxShadow: '0 6px 18px rgba(0,0,0,0.35)', width: 176 }}>
+          {usados.length > 0 && (
+            <>
+              <div className="ayuda" style={{ margin: '0 0 4px' }}>En este uniforme</div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginBottom: 8 }}>{usados.map(muestra)}</div>
+            </>
+          )}
           {guardados.length === 0 ? (
             <div className="ayuda" style={{ margin: 0 }}>No hay colores guardados. Usá 📌 para guardar el color actual.</div>
           ) : (
             <>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
-                {guardados.map((c) => (
-                  <button key={c} type="button" title={c} aria-label={`Usar ${c}`} onClick={() => { onChange(c); setAbierto(false); }} style={{ width: 22, height: 22, padding: 0, borderRadius: 5, background: c, border: c === valor.toLowerCase() ? '2px solid var(--club)' : '1px solid rgba(255,255,255,0.35)', cursor: 'pointer' }} />
-                ))}
-              </div>
+              <div className="ayuda" style={{ margin: '0 0 4px' }}>Guardados</div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>{guardados.map(muestra)}</div>
               <button type="button" style={{ ...boton, marginTop: 8 }} onClick={() => fijarPaleta([])}>Vaciar</button>
             </>
           )}
@@ -109,24 +119,22 @@ const EXTRAS = ['#f2c200', '#c8102e', '#111827', '#22c55e'];
 
 const CUELLOS: { valor: EstiloCuello; etiqueta: string }[] = [
   { valor: 'redondo', etiqueta: 'Redondo' },
-  { valor: 'ancho', etiqueta: 'Redondo ancho' },
   { valor: 'v', etiqueta: 'En V' },
   { valor: 'vRelleno', etiqueta: 'En V con pechera' },
-  { valor: 'u', etiqueta: 'Escote en U' },
+  { valor: 'cruzado', etiqueta: 'Cruzado' },
+  { valor: 'solapas', etiqueta: 'Solapas al centro' },
+  { valor: 'henley', etiqueta: 'Con botones' },
   { valor: 'polo', etiqueta: 'Polo' },
 ];
 const DETALLES_MANGA: { valor: DetalleManga; etiqueta: string }[] = [
-  { valor: 'lisa', etiqueta: 'Lisa' },
   { valor: 'puno', etiqueta: 'Puño' },
   { valor: 'doble', etiqueta: 'Doble franja' },
   { valor: 'bandas', etiqueta: 'Tres franjas' },
   { valor: 'puntas', etiqueta: 'Puño ancho' },
-  { valor: 'hombro', etiqueta: 'Hombro (raglán)' },
-  { valor: 'mitad', etiqueta: 'Dos tonos' },
-  { valor: 'tricolor', etiqueta: 'Tres tercios' },
   { valor: 'lateral', etiqueta: 'Franja lateral' },
   { valor: 'aros', etiqueta: 'Aros' },
   { valor: 'degradado', etiqueta: 'Degradé' },
+  { valor: 'lisa', etiqueta: 'Lisa' },
 ];
 
 function Paso({ numero, titulo, ayuda, children }: { numero: number; titulo: string; ayuda: string; children: ReactNode }) {
@@ -156,10 +164,28 @@ function Opcion({ activa, titulo, onClick, children }: { activa?: boolean; titul
   );
 }
 
+type TabClub = 'resumen' | 'escudo' | KitClave;
+const TABS: { id: TabClub; etiqueta: string }[] = [
+  { id: 'resumen', etiqueta: 'Resumen' },
+  { id: 'escudo', etiqueta: 'Escudo' },
+  { id: 'camisetaTitular', etiqueta: 'Titular' },
+  { id: 'camisetaAlternativa', etiqueta: 'Suplente' },
+  { id: 'camisetaArqueroTitular', etiqueta: 'Arquero titular' },
+  { id: 'camisetaArqueroSuplente', etiqueta: 'Arquero suplente' },
+];
+const GRUPOS_KITS: { titulo: string; claves: KitClave[] }[] = [
+  { titulo: 'Camisetas', claves: ['camisetaTitular', 'camisetaAlternativa'] },
+  { titulo: 'Arqueros', claves: ['camisetaArqueroTitular', 'camisetaArqueroSuplente'] },
+];
+
 export function PantallaClub({ club, onCambiar }: Props) {
-  const [kit, setKit] = useState<KitClave>('camisetaTitular');
+  const [tab, setTab] = useState<TabClub>('resumen');
+  const esKit = tab !== 'resumen' && tab !== 'escudo';
+  const kit: KitClave = esKit ? tab : 'camisetaTitular';
+  const esArquero = kit === 'camisetaArqueroTitular' || kit === 'camisetaArqueroSuplente';
 
   const camiseta = club[kit];
+  enUso = Array.from(new Set([camiseta.colorPrincipal, ...capasDe(camiseta).flatMap((k) => coloresDe(k)), ...(camiseta.coloresDiseno ?? []), ...coloresMangaDe(camiseta), ...coloresCuelloDe(camiseta), ...coloresPantalonDe(camiseta), ...coloresMediasDe(camiseta), ...(camiseta.colorMarca ? [camiseta.colorMarca] : [])].filter(Boolean).map((c) => c.toLowerCase())));
 
   function actualizarCamiseta(parcial: Partial<ConfigCamiseta>) {
     const nueva = { ...camiseta, ...parcial };
@@ -168,71 +194,72 @@ export function PantallaClub({ club, onCambiar }: Props) {
 
   // Pone (o quita, con null) el diseño de la posición n; el color de detalles sigue al de la primera capa
   function ponerCapa(n: number, capa: CapaCamiseta | null) {
+    const previa = capasDe(camiseta)[n];
     const capas = [...capasDe(camiseta)];
     if (capa) capas[n] = capa;
     else capas.splice(n, 1);
-    actualizarCapas(capas.filter(Boolean));
-  }
-
-  // Las capas se guardan completas; el color de detalles (pantalón, medias) sigue al de la primera capa
-  function actualizarCapas(capas: CapaCamiseta[]) {
-    actualizarCamiseta({ capas, colorSecundario: capas[0]?.color ?? camiseta.colorSecundario });
+    const nuevas = capas.filter(Boolean);
+    // los colores del diseño del frente se recuerdan aunque se elija la camiseta lisa
+    const recordar = n === 0 ? { coloresDiseno: capa ? coloresDe(capa) : previa ? coloresDe(previa) : camiseta.coloresDiseno } : {};
+    actualizarCamiseta({ capas: nuevas, colorSecundario: nuevas[0]?.color ?? camiseta.colorSecundario, ...recordar });
   }
 
   return (
-    <main className="club-grid">
-      <section className="panel">
-        <h2>Identidad</h2>
-        <div className="controles">
-          <label>
-            Nombre del club
-            <input
-              type="text"
-              value={club.nombre}
-              maxLength={24}
-              onChange={(e) => onCambiar({ ...club, nombre: e.target.value })}
-            />
-          </label>
-          <label>
-            Abreviatura
-            <input
-              type="text"
-              value={club.abreviatura}
-              maxLength={3}
-              onChange={(e) => onCambiar({ ...club, abreviatura: e.target.value.toUpperCase() })}
-            />
-          </label>
-          <CampoColor
-            etiqueta="Color de la interfaz"
-            valor={club.colorInterfaz}
-            onChange={(v) => onCambiar({ ...club, colorInterfaz: v })}
-          />
-        </div>
-        <div className="club-vista-previa">
-          <Escudo escudo={club.escudo} nombre={club.nombre} tamano={120} />
-          {KITS.map((k) => (
-            <Camiseta key={k.clave} camiseta={club[k.clave]} escudo={club.escudo} nombre={club.nombre} tamano={96} />
-          ))}
-        </div>
-        <button type="button" onClick={() => onCambiar(CLUB_POR_DEFECTO)}>
-          Restablecer diseño
-        </button>
-      </section>
+    <main className="club-pantalla">
+      <nav className="club-tabs" aria-label="Secciones del club">
+        {TABS.map((t) => (
+          <button key={t.id} type="button" className={`pestana ${tab === t.id ? 'pestana-activa' : ''}`} onClick={() => setTab(t.id)}>
+            {t.etiqueta}
+          </button>
+        ))}
+      </nav>
 
-      <EditorEscudo club={club} onCambiar={onCambiar} Color={CampoColor} />
-
-      <section className="panel">
-        <h2>Camiseta</h2>
-        <div className="pestanas">
-          {KITS.map((k) => (
-            <button key={k.clave} type="button" className={`pestana ${kit === k.clave ? 'pestana-activa' : ''}`} onClick={() => setKit(k.clave)}>
-              {k.etiqueta}
+      {tab === 'resumen' && (
+        <>
+          <section className="panel">
+            <h2>Identidad</h2>
+            <div className="controles">
+              <label>
+                Nombre del club
+                <input type="text" value={club.nombre} maxLength={24} onChange={(e) => onCambiar({ ...club, nombre: e.target.value })} />
+              </label>
+              <label>
+                Abreviatura
+                <input type="text" value={club.abreviatura} maxLength={3} onChange={(e) => onCambiar({ ...club, abreviatura: e.target.value.toUpperCase() })} />
+              </label>
+            </div>
+            <button type="button" className="club-escudo-card" onClick={() => setTab('escudo')} aria-label="Editar el escudo">
+              <Escudo escudo={club.escudo} nombre={club.nombre} tamano={130} />
+              <span>Tu escudo · tocá para editarlo</span>
             </button>
+          </section>
+          {GRUPOS_KITS.map((g) => (
+            <section className="panel" key={g.titulo}>
+              <h2>{g.titulo}</h2>
+              <div className="club-kits">
+                {g.claves.map((clave) => (
+                  <button key={clave} type="button" className="club-kit" onClick={() => setTab(clave)} aria-label={`Editar ${KITS.find((k) => k.clave === clave)?.etiqueta}`}>
+                    <Camiseta camiseta={club[clave]} escudo={club.escudo} nombre={club.nombre} tamano={120} />
+                    <span>{KITS.find((k) => k.clave === clave)?.etiqueta}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
           ))}
-        </div>
+          <button type="button" onClick={() => onCambiar(CLUB_POR_DEFECTO)}>
+            Restablecer diseño
+          </button>
+        </>
+      )}
+
+      {tab === 'escudo' && <EditorEscudo club={club} onCambiar={onCambiar} Color={CampoColor} />}
+
+      {esKit && (
+      <section className="panel">
+        <h2>Camiseta {KITS.find((k) => k.clave === kit)?.etiqueta.toLowerCase()}</h2>
         <div className="club-vista-grande" style={{ display: 'flex', gap: 24, justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap' }}>
           <Camiseta camiseta={camiseta} escudo={club.escudo} nombre={club.nombre} tamano={210} />
-          <CuerpoJugador seed={7} camiseta={camiseta} escudo={club.escudo} nombre={club.nombre} dorsal={10} alto={300} />
+          <CuerpoJugador seed={7} camiseta={camiseta} escudo={club.escudo} nombre={club.nombre} dorsal={10} alto={300} guantes={esArquero ? guantesDeSemilla(7) : undefined} />
         </div>
         <details style={{ margin: '10px 0' }}>
           <summary style={{ cursor: 'pointer', color: 'var(--suave)', fontSize: 12 }}>Modelos listos (atajo para empezar)</summary>
@@ -259,14 +286,14 @@ export function PantallaClub({ club, onCambiar }: Props) {
           </div>
           {(() => {
             const actual = capasDe(camiseta)[0];
-            const cols = actual ? coloresDe(actual) : [];
+            const cols = actual ? coloresDe(actual) : (camiseta.coloresDiseno ?? []).slice(0, MAX_COLORES); // en la lisa se muestran los últimos colores
             const color = actual?.color ?? camiseta.colorSecundario;
-            const fijarColores = (nuevos: string[]) => actual && ponerCapa(0, capaCon(actual.diseno, nuevos));
+            const fijarColores = (nuevos: string[]) => (actual ? ponerCapa(0, capaCon(actual.diseno, nuevos)) : actualizarCamiseta({ coloresDiseno: nuevos }));
             return (
               <div style={{ marginTop: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6, flexWrap: 'wrap' }}>
                   <b style={{ fontSize: 12 }}>Diseño</b>
-                  {actual && (
+                  {(actual || cols.length > 0) && (
                     <>
                       <span className="ayuda" style={{ margin: 0 }}>Colores:</span>
                       {cols.map((c, i) => (
@@ -365,7 +392,27 @@ export function PantallaClub({ club, onCambiar }: Props) {
         </Paso>
 
 
-        <Paso numero={4} titulo="Pantalón" ayuda="Colores (hasta 3) y diseño del pantalón. Liso usa un solo color; los demás piden 2 como mínimo.">
+        <Paso numero={4} titulo="Marca" ayuda="La marca de la ropa va en el pecho, del lado izquierdo (el escudo va del derecho), siempre con el mismo tamaño. Son marcas inventadas del juego.">
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {MARCAS_CAMISETA.map((m) => (
+              <Opcion key={m.valor} activa={(camiseta.marca ?? 'ninguna') === m.valor} titulo={m.etiqueta} onClick={() => actualizarCamiseta({ marca: m.valor })}>
+                <svg viewBox="-14 -14 28 28" width={52} height={52}>
+                  {m.valor === 'ninguna'
+                    ? <path d="M-8 -8 L8 8 M8 -8 L-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" opacity={0.5} />
+                    : <g fill="currentColor" color="currentColor"><MarcaDibujo marca={m.valor} /></g>}
+                </svg>
+                <div>{m.etiqueta}</div>
+              </Opcion>
+            ))}
+          </div>
+          {camiseta.marca && camiseta.marca !== 'ninguna' && (
+            <div className="controles" style={{ alignItems: 'flex-end', marginTop: 8 }}>
+              <CampoColor etiqueta="Color de la marca" valor={camiseta.colorMarca ?? contrasteDe(camiseta.colorPrincipal)} onChange={(v) => actualizarCamiseta({ colorMarca: v })} />
+            </div>
+          )}
+        </Paso>
+
+        <Paso numero={5} titulo="Pantalón" ayuda="Colores (hasta 3) y diseño del pantalón. Liso usa un solo color; los demás piden 2 como mínimo.">
           <ColoresPieza
             cols={coloresPantalonDe(camiseta)}
             lisa={estiloPantalonDe(camiseta) === 'liso'}
@@ -393,7 +440,7 @@ export function PantallaClub({ club, onCambiar }: Props) {
           </div>
         </Paso>
 
-        <Paso numero={5} titulo="Medias" ayuda="Colores (hasta 3) y diseño de las medias. Lisas usa un solo color; los demás piden 2 como mínimo.">
+        <Paso numero={6} titulo="Medias" ayuda="Colores (hasta 3) y diseño de las medias. Lisas usa un solo color; los demás piden 2 como mínimo.">
           <ColoresPieza
             cols={coloresMediasDe(camiseta)}
             lisa={estiloMediasDe(camiseta) === 'lisas'}
@@ -449,6 +496,7 @@ export function PantallaClub({ club, onCambiar }: Props) {
           />
         </div>
       </section>
+      )}
     </main>
   );
 }

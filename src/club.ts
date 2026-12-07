@@ -1,6 +1,6 @@
 export type FormaEscudo = 'clasico' | 'moderno' | 'redondeado' | 'cuadrado' | 'hexagono' | 'circular' | 'punta' | 'barroco' | 'arco' | 'pentagono' | 'rombo' | 'ovalo'
   | 'gota' | 'octogono' | 'iberico' | 'biselado' | 'estandarte' | 'ojiva' | 'almenado'
-  | 'cumbre' | 'marco' | 'ingles';
+  | 'cumbre' | 'marco' | 'ingles' | 'boca' | 'river' | 'corazon' | 'concavo' | 'chaflan' | 'placa' | 'pancitas';
 export type PatronEscudo =
   | 'liso' | 'mitades' | 'mitadHoriz' | 'franjas' | 'horizontales' | 'faja' | 'diagonal' | 'diagonales' | 'cruz' | 'aspa'
   | 'cuarteles' | 'chevron' | 'jefe' | 'pila' | 'bordura' | 'rombos' | 'circulos' | 'rayos' | 'olas' | 'puntos'
@@ -9,9 +9,14 @@ export type SimboloEscudo =
   | 'ninguno' | 'inicial' | 'siglas' | 'estrella' | 'rayo' | 'corona' | 'pelota' | 'luna' | 'sol' | 'corazon' | 'flordelis'
   | 'trebol' | 'ancla' | 'diamante' | 'copa' | 'llama' | 'felino' | 'espadas' | 'castillo' | 'tridente'
   | 'aguila' | 'leon' | 'toro' | 'lobo' | 'buho' | 'tiburon' | 'caballo' | 'calavera' | 'casco' | 'martillos' | 'engranaje' | 'velero'
-  | 'montana' | 'palmera' | 'cohete' | 'botin' | 'bandera' | 'cruzMaltesa' | 'ojo' | 'ala' | 'timon' | 'brujula' | 'llave' | 'gaviota' | 'ola' | 'cruz';
+  | 'montana' | 'palmera' | 'cohete' | 'botin' | 'bandera' | 'cruzMaltesa' | 'ojo' | 'ala' | 'timon' | 'brujula' | 'llave' | 'gaviota' | 'ola' | 'cruz'
+  | 'estrella8' | 'estrellaAnillo' | 'aspa' | 'cruzPatada' | 'solRadiante' | 'laurel' | 'hachas' | 'antorcha' | 'espada' | 'lanza'
+  | 'aguilaCabeza' | 'grifo' | 'cuervo' | 'dragon' | 'oso' | 'ciervo' | 'zorro' | 'jabali' | 'gallo' | 'carnero' | 'escorpion' | 'bisonte'
+  | 'circulo' | 'semicirculo' | 'cuadrado' | 'rombo' | 'triangulo'
+  | 'campo' | 'cornerBandera' | 'silbato' | 'cronometro' | 'guantes' | 'zapatilla' | 'piernaAlada' | 'medallaDeporte' | 'medallaEstrella' | 'cintaMedalla' | 'campeon' | 'banderaCuadros' | 'metegol' | 'laureles' | 'escudoAlado' | 'trofeoDiamante' | 'corredor' | 'patadaAlta'
+  | 'coronaReal' | 'coronaLaurel' | 'copaLaureles' | 'trofeo' | 'medalla' | 'emblemaAlado' | 'flordelisB' | 'escudoTemplario' | 'espadasCruzadas' | 'espadaAlada' | 'hachaBatalla' | 'cascoVikingo' | 'cascoEspartano' | 'cascoSamurai' | 'cascoEnano' | 'escudoRomano' | 'anclaGrande' | 'timonGrande' | 'galeon' | 'faro' | 'olaGrande' | 'tormenta' | 'rayoDoble' | 'escudoRayo' | 'pelotaGrande' | 'jugador' | 'arquero' | 'podio' | 'yunque' | 'martilloClavos' | 'cascoMinero' | 'petroleo' | 'engranajeGrande' | 'locomotora' | 'cueteVuelo' | 'torreBandera' | 'castilloRuinas' | 'hojaRoble' | 'pino' | 'raices' | 'solRayos' | 'garras' | 'calaveraHuesos' | 'calaveraPirata' | 'banderaNegra' | 'mascaraNinja' | 'mascaraTribal' | 'totem' | 'anubis' | 'ojoHorus';
 // Capas de diseño editables (cantidad, grosor, ángulo, posición...)
-export type TipoCapa = 'rayas' | 'mitad' | 'cuarteles' | 'cruz' | 'chevron' | 'jefe' | 'pila' | 'bordura' | 'figuras' | 'concentricos' | 'rayos' | 'olas' | 'sierra' | 'degradado';
+export type TipoCapa = 'rayas' | 'mitad' | 'cuarteles' | 'cruz' | 'chevron' | 'jefe' | 'pila' | 'bordura' | 'figuras' | 'concentricos' | 'rayos' | 'olas' | 'sierra' | 'degradado' | 'estrellas';
 export type FiguraCapa = 'circulos' | 'puntos' | 'rombos' | 'estrellas' | 'cruces' | 'ajedrez' | 'panal' | 'escamas';
 export interface CapaEscudo {
   tipo: TipoCapa;
@@ -23,7 +28,52 @@ export interface CapaEscudo {
   escala?: number;
   figura?: FiguraCapa;
 }
+// Versión 2 del editor: el escudo se divide en zonas y cada zona tiene su propio fondo, diseño, borde y texto
+export type DivisionEscudo = 'entero' | 'mitad' | 'tercios' | 'cuarteles' | 'jefe' | 'pila';
+export interface ZonaEscudo {
+  color: string;
+  capas?: CapaEscudo[]; // diseño dentro de la zona (no se sale de ella)
+  borde?: number; // grosor del borde interior de la zona, 0 a 6
+  colorBorde?: string;
+  texto?: string;
+  colorTexto?: string;
+  tamTexto?: number; // 6 a 22 (por defecto 11)
+  dx?: number; // corrimiento del texto, -30 a 30
+  dy?: number;
+}
 export type AdornoEscudo = 'ninguno' | 'laureles' | 'alas' | 'corona' | 'rayos' | 'liston';
+export type FuenteTexto = 'moderna' | 'clasica' | 'condensada' | 'impacto' | 'redondeada' | 'maquina' | 'manuscrita' | 'slab' | 'slabClasica' | 'universitaria' | 'romana' | 'bebas' | 'oswald';
+export const FUENTES_TEXTO: { valor: FuenteTexto; etiqueta: string; familia: string }[] = [
+  { valor: 'moderna', etiqueta: 'Moderna', familia: "system-ui, 'Segoe UI', Arial, sans-serif" },
+  { valor: 'clasica', etiqueta: 'Clásica (serif)', familia: "Georgia, 'Times New Roman', serif" },
+  { valor: 'condensada', etiqueta: 'Condensada', familia: "'Arial Narrow', 'Franklin Gothic Medium', Impact, sans-serif" },
+  { valor: 'impacto', etiqueta: 'Impacto', familia: "Impact, Haettenschweiler, 'Arial Black', sans-serif" },
+  { valor: 'redondeada', etiqueta: 'Redondeada', familia: "'Trebuchet MS', 'Comic Sans MS', sans-serif" },
+  { valor: 'maquina', etiqueta: 'Máquina de escribir', familia: "'Courier New', Courier, monospace" },
+  { valor: 'manuscrita', etiqueta: 'Manuscrita', familia: "'Brush Script MT', 'Segoe Script', cursive" },
+  // Estas vienen de Google Fonts (index.html); si no cargan se usa una parecida del sistema
+  { valor: 'slab', etiqueta: 'Slab pesada (tipo escudo clásico)', familia: "'Alfa Slab One', Rockwell, 'Rockwell Extra Bold', Georgia, serif" },
+  { valor: 'slabClasica', etiqueta: 'Slab clásica', familia: "Bevan, Rockwell, Georgia, serif" },
+  { valor: 'universitaria', etiqueta: 'Universitaria', familia: "Graduate, 'Arial Black', Impact, sans-serif" },
+  { valor: 'romana', etiqueta: 'Romana (capitales)', familia: "Cinzel, 'Trajan Pro', Georgia, serif" },
+  { valor: 'bebas', etiqueta: 'Bebas (condensada)', familia: "'Bebas Neue', Impact, 'Arial Narrow', sans-serif" },
+  { valor: 'oswald', etiqueta: 'Oswald (condensada firme)', familia: "Oswald, 'Arial Narrow', Impact, sans-serif" },
+];
+export interface TextoEscudo {
+  texto: string;
+  x: number; // -45 a 45 (0 = centro)
+  y: number; // 5 a 115
+  tam: number; // tamaño de letra, 4 a 40
+  rot: number; // grados
+  color: string;
+  peso: number; // grosor de letra: 400 a 900
+  fuente: FuenteTexto;
+  espaciado: number; // separación entre letras, -1 a 8
+  curva: number; // -100 a 100: 0 recto, positivo arco hacia arriba, negativo hacia abajo
+  trazo: number; // 0 a 4
+  colorTrazo?: string;
+  mayusculas: boolean;
+}
 export interface ExtraEscudo {
   simbolo: SimboloEscudo;
   x: number; // -40 a 40 (0 = centro)
@@ -31,6 +81,10 @@ export interface ExtraEscudo {
   tam: number; // 0,3 a 1,2
   rot: number; // grados
   color: string;
+  trazo?: number; // grosor del trazo (0 = sin trazo)
+  colorTrazo?: string;
+  espejoH?: boolean; // invertido en horizontal
+  espejoV?: boolean; // invertido en vertical
 }
 export type EfectoEscudo = 'ninguno' | 'brillo' | 'relieve';
 export type PatronCamiseta = 'liso' | 'franjas' | 'franjasFinas' | 'horizontales' | 'mitades' | 'faja' | 'banda';
@@ -64,12 +118,21 @@ export interface ConfigEscudo {
   textoListon?: string; // texto del listón inferior
   extras?: ExtraEscudo[]; // símbolos adicionales (hasta 3)
   capas?: CapaEscudo[]; // diseño del fondo por capas; si existe, reemplaza a patron y patron2
+  // Editor por zonas (versión 2): si hay zonas, reemplazan al fondo, a las capas y a los patrones
+  division?: DivisionEscudo;
+  angDivision?: number;
+  posDivision?: number;
+  grosorDivision?: number;
+  zonas?: ZonaEscudo[];
+  textos?: TextoEscudo[]; // cadenas de texto libres (hasta 8)
 }
 
 export type DisenoCapa =
   | 'franjas' | 'franjasFinas' | 'horizontales' | 'mitades' | 'faja' | 'banda'
   | 'cuartos' | 'franjaCentral' | 'franjaDoble' | 'aros' | 'diagonales' | 'bandaDoble'
-  | 'v' | 'hombros' | 'degradado' | 'tablero' | 'rombos' | 'mitadInferior';
+  | 'v' | 'hombros' | 'degradado' | 'tablero' | 'rombos' | 'mitadInferior'
+  | 'mitadDiagonal' | 'cruz' | 'ondas' | 'zigzag' | 'vInv' | 'lunares'
+  | 'cincoFranjas' | 'zigzagAscendente' | 'franjasHombro' | 'puntasSuperiores' | 'rombosLateral' | 'dameroLateral';
 export interface CapaCamiseta {
   diseno: DisenoCapa;
   color: string;
@@ -84,13 +147,28 @@ export const MAX_COLORES = 5;
 export const coloresDe = (c: CapaCamiseta): string[] =>
   (c.colores?.length ? c.colores : [c.color, c.color2, c.color3]).filter((x): x is string => !!x).slice(0, MAX_COLORES);
 export const capaCon = (diseno: DisenoCapa, colores: string[]): CapaCamiseta => ({ diseno, color: colores[0], colores });
-export type EstiloPantalon = 'liso' | 'franjaLateral' | 'franjaDoble' | 'ribete' | 'tiras' | 'cinturon' | 'mitades' | 'degradado';
+export type EstiloPantalon = 'liso' | 'franjaLateral' | 'franjaDoble' | 'ribete' | 'tiras' | 'tiraUnica' | 'cinturon' | 'mitades' | 'degradado';
 export type EstiloMedias = 'lisas' | 'franja' | 'doble' | 'aros' | 'tres' | 'tope' | 'mitad' | 'vertical';
-export type DetalleManga = 'lisa' | 'puno' | 'doble' | 'bandas' | 'puntas' | 'hombro' | 'mitad' | 'tricolor' | 'lateral' | 'aros' | 'degradado';
-export type EstiloCuello = 'redondo' | 'v' | 'vRelleno' | 'polo' | 'u' | 'ancho';
+export type DetalleManga = 'lisa' | 'puno' | 'doble' | 'bandas' | 'puntas' | 'lateral' | 'aros' | 'degradado';
+export type EstiloCuello = 'redondo' | 'v' | 'vRelleno' | 'polo' | 'u' | 'ancho' | 'cuadrado' | 'henley' | 'mao' | 'cruzado' | 'cordones' | 'solapas';
+
+export type MarcaCamiseta = 'ninguna' | 'flecha' | 'rafaga' | 'cuna' | 'dardo' | 'ola' | 'brote' | 'orbe' | 'dobleRombo' | 'hoja' | 'mundo' | 'cometa';
+// Marcas inventadas (no imitan a ninguna marca real)
+export const MARCAS_CAMISETA: { valor: MarcaCamiseta; etiqueta: string }[] = [
+  { valor: 'ninguna', etiqueta: 'Sin marca' },
+  { valor: 'flecha', etiqueta: 'Flecha' },
+  { valor: 'rafaga', etiqueta: 'Ráfaga' },
+  { valor: 'cuna', etiqueta: 'Cuña' },
+  { valor: 'dardo', etiqueta: 'Dardo' },
+  { valor: 'ola', etiqueta: 'Ola' },
+  { valor: 'brote', etiqueta: 'Brote' },
+];
 
 export interface ConfigCamiseta {
+  marca?: MarcaCamiseta; // marca de la ropa: va en el pecho, del lado contrario al escudo (el escudo va del lado derecho)
+  colorMarca?: string; // sin esto se elige un color que contraste con el fondo
   capas?: CapaCamiseta[]; // el diseño del frente va en una sola capa (con hasta 5 colores)
+  coloresDiseno?: string[]; // últimos colores del diseño del frente: se guardan aunque se elija la camiseta lisa
   mangaLarga?: boolean; // no se elige en el club: lo activa cada jugador (flag) y la camiseta se adapta
   detalleManga?: DetalleManga;
   estiloCuello?: EstiloCuello;
@@ -123,7 +201,6 @@ export interface ConfigClub {
 export const FORMAS_ESCUDO: { valor: FormaEscudo; etiqueta: string }[] = [
   { valor: 'clasico', etiqueta: 'Clásico' },
   { valor: 'moderno', etiqueta: 'Moderno (curvo)' },
-  { valor: 'redondeado', etiqueta: 'Redondeado' },
   { valor: 'punta', etiqueta: 'Francés' },
   { valor: 'barroco', etiqueta: 'Barroco' },
   { valor: 'arco', etiqueta: 'Arco' },
@@ -133,10 +210,15 @@ export const FORMAS_ESCUDO: { valor: FormaEscudo; etiqueta: string }[] = [
   { valor: 'marco', etiqueta: 'Rectangular' },
   { valor: 'ovalo', etiqueta: 'Óvalo' },
   { valor: 'circular', etiqueta: 'Circular' },
+  { valor: 'boca', etiqueta: 'Xeneize' },
+  { valor: 'chaflan', etiqueta: 'Esquinas cortadas' },
+  { valor: 'concavo', etiqueta: 'Cóncavo' },
+  { valor: 'pancitas', etiqueta: 'Tridente' },
+  { valor: 'pentagono', etiqueta: 'Pentágono' },
+  { valor: 'octogono', etiqueta: 'Octógono' },
 ];
 
 export const PATRONES_ESCUDO: { valor: PatronEscudo; etiqueta: string }[] = [
-  { valor: 'liso', etiqueta: 'Liso' },
   { valor: 'mitades', etiqueta: 'Mitades' },
   { valor: 'mitadHoriz', etiqueta: 'Mitad superior' },
   { valor: 'franjas', etiqueta: 'Franjas verticales' },
@@ -162,6 +244,7 @@ export const PATRONES_ESCUDO: { valor: PatronEscudo; etiqueta: string }[] = [
   { valor: 'panal', etiqueta: 'Panal' },
   { valor: 'sierra', etiqueta: 'Sierra' },
   { valor: 'cruzNordica', etiqueta: 'Cruz nórdica' },
+  { valor: 'liso', etiqueta: 'Liso' },
   { valor: 'mitadDiagonal', etiqueta: 'Mitad diagonal' },
   { valor: 'degradado', etiqueta: 'Degradado' },
   { valor: 'dobleFaja', etiqueta: 'Doble faja' },
@@ -187,7 +270,7 @@ export const SIMBOLOS_ESCUDO: { valor: SimboloEscudo; etiqueta: string }[] = [
   { valor: 'diamante', etiqueta: 'Diamante' },
   { valor: 'copa', etiqueta: 'Copa' },
   { valor: 'llama', etiqueta: 'Llama' },
-  { valor: 'felino', etiqueta: 'Felino' },
+  { valor: 'felino', etiqueta: 'Tigre' },
   { valor: 'espadas', etiqueta: 'Espadas' },
   { valor: 'castillo', etiqueta: 'Castillo' },
   { valor: 'tridente', etiqueta: 'Tridente' },
@@ -217,15 +300,116 @@ export const SIMBOLOS_ESCUDO: { valor: SimboloEscudo; etiqueta: string }[] = [
   { valor: 'gaviota', etiqueta: 'Gaviota' },
   { valor: 'ola', etiqueta: 'Ola' },
   { valor: 'cruz', etiqueta: 'Cruz' },
+  { valor: 'estrella8', etiqueta: 'Estrella de 8' },
+  { valor: 'estrellaAnillo', etiqueta: 'Estrella en aro' },
+  { valor: 'aspa', etiqueta: 'Aspa' },
+  { valor: 'cruzPatada', etiqueta: 'Cruz patada' },
+  { valor: 'solRadiante', etiqueta: 'Sol radiante' },
+  { valor: 'laurel', etiqueta: 'Laurel' },
+  { valor: 'hachas', etiqueta: 'Hachas' },
+  { valor: 'antorcha', etiqueta: 'Antorcha' },
+  { valor: 'espada', etiqueta: 'Espada' },
+  { valor: 'lanza', etiqueta: 'Lanza' },
+  { valor: 'aguilaCabeza', etiqueta: 'Águila (cabeza)' },
+  { valor: 'grifo', etiqueta: 'Grifo' },
+  { valor: 'cuervo', etiqueta: 'Cuervo' },
+  { valor: 'dragon', etiqueta: 'Dragón' },
+  { valor: 'oso', etiqueta: 'Oso' },
+  { valor: 'ciervo', etiqueta: 'Ciervo' },
+  { valor: 'zorro', etiqueta: 'Zorro' },
+  { valor: 'jabali', etiqueta: 'Jabalí' },
+  { valor: 'gallo', etiqueta: 'Gallo' },
+  { valor: 'carnero', etiqueta: 'Carnero' },
+  { valor: 'escorpion', etiqueta: 'Escorpión' },
+  { valor: 'bisonte', etiqueta: 'Bisonte' },
+  { valor: 'circulo', etiqueta: 'Círculo' },
+  { valor: 'semicirculo', etiqueta: 'Semicírculo' },
+  { valor: 'cuadrado', etiqueta: 'Cuadrado' },
+  { valor: 'rombo', etiqueta: 'Rombo' },
+  { valor: 'triangulo', etiqueta: 'Triángulo' },
+  { valor: 'campo', etiqueta: 'Cancha' },
+  { valor: 'cornerBandera', etiqueta: 'Córner' },
+  { valor: 'silbato', etiqueta: 'Silbato' },
+  { valor: 'cronometro', etiqueta: 'Cronómetro' },
+  { valor: 'guantes', etiqueta: 'Guantes' },
+  { valor: 'zapatilla', etiqueta: 'Zapatilla' },
+  { valor: 'piernaAlada', etiqueta: 'Pierna alada' },
+  { valor: 'medallaDeporte', etiqueta: 'Medalla' },
+  { valor: 'medallaEstrella', etiqueta: 'Medalla con estrella' },
+  { valor: 'cintaMedalla', etiqueta: 'Cinta de premio' },
+  { valor: 'campeon', etiqueta: 'Campeón' },
+  { valor: 'banderaCuadros', etiqueta: 'Bandera a cuadros' },
+  { valor: 'metegol', etiqueta: 'Metegol' },
+  { valor: 'laureles', etiqueta: 'Laureles' },
+  { valor: 'escudoAlado', etiqueta: 'Escudo alado' },
+  { valor: 'trofeoDiamante', etiqueta: 'Trofeo diamante' },
+  { valor: 'corredor', etiqueta: 'Corredor' },
+  { valor: 'patadaAlta', etiqueta: 'Patada alta' },
+  { valor: 'coronaReal', etiqueta: 'Corona real' },
+  { valor: 'coronaLaurel', etiqueta: 'Corona de laurel' },
+  { valor: 'copaLaureles', etiqueta: 'Copa con laureles' },
+  { valor: 'trofeo', etiqueta: 'Trofeo' },
+  { valor: 'medalla', etiqueta: 'Medalla' },
+  { valor: 'emblemaAlado', etiqueta: 'Emblema alado' },
+  { valor: 'flordelisB', etiqueta: 'Flor de lis (clásica)' },
+  { valor: 'escudoTemplario', etiqueta: 'Escudo templario' },
+  { valor: 'espadasCruzadas', etiqueta: 'Espadas cruzadas' },
+  { valor: 'espadaAlada', etiqueta: 'Espada alada' },
+  { valor: 'hachaBatalla', etiqueta: 'Hacha de batalla' },
+  { valor: 'cascoVikingo', etiqueta: 'Casco vikingo' },
+  { valor: 'cascoEspartano', etiqueta: 'Casco espartano' },
+  { valor: 'cascoSamurai', etiqueta: 'Casco samurái' },
+  { valor: 'cascoEnano', etiqueta: 'Casco de enano' },
+  { valor: 'escudoRomano', etiqueta: 'Escudo romano' },
+  { valor: 'anclaGrande', etiqueta: 'Ancla (grande)' },
+  { valor: 'timonGrande', etiqueta: 'Timón (grande)' },
+  { valor: 'galeon', etiqueta: 'Galeón' },
+  { valor: 'faro', etiqueta: 'Faro' },
+  { valor: 'olaGrande', etiqueta: 'Ola grande' },
+  { valor: 'tormenta', etiqueta: 'Tormenta' },
+  { valor: 'rayoDoble', etiqueta: 'Rayos' },
+  { valor: 'escudoRayo', etiqueta: 'Escudo con rayos' },
+  { valor: 'pelotaGrande', etiqueta: 'Pelota (clásica)' },
+  { valor: 'jugador', etiqueta: 'Jugador' },
+  { valor: 'arquero', etiqueta: 'Arquero' },
+  { valor: 'podio', etiqueta: 'Podio' },
+  { valor: 'yunque', etiqueta: 'Yunque' },
+  { valor: 'martilloClavos', etiqueta: 'Martillo y clavos' },
+  { valor: 'cascoMinero', etiqueta: 'Casco minero' },
+  { valor: 'petroleo', etiqueta: 'Torre petrolera' },
+  { valor: 'engranajeGrande', etiqueta: 'Engranaje (grande)' },
+  { valor: 'locomotora', etiqueta: 'Locomotora' },
+  { valor: 'cueteVuelo', etiqueta: 'Cohete' },
+  { valor: 'torreBandera', etiqueta: 'Torre con bandera' },
+  { valor: 'castilloRuinas', etiqueta: 'Castillo en ruinas' },
+  { valor: 'hojaRoble', etiqueta: 'Hoja de roble' },
+  { valor: 'pino', etiqueta: 'Pino' },
+  { valor: 'raices', etiqueta: 'Raíces' },
+  { valor: 'solRayos', etiqueta: 'Sol con rayos' },
+  { valor: 'garras', etiqueta: 'Garras' },
+  { valor: 'calaveraHuesos', etiqueta: 'Calavera y huesos' },
+  { valor: 'calaveraPirata', etiqueta: 'Calavera pirata' },
+  { valor: 'banderaNegra', etiqueta: 'Bandera negra' },
+  { valor: 'mascaraNinja', etiqueta: 'Máscara ninja' },
+  { valor: 'mascaraTribal', etiqueta: 'Máscara tribal' },
+  { valor: 'totem', etiqueta: 'Tótem' },
+  { valor: 'anubis', etiqueta: 'Anubis' },
+  { valor: 'ojoHorus', etiqueta: 'Ojo de Horus' },
 ];
 
 // Grupos para ordenar el selector de símbolos
 export const GRUPOS_SIMBOLOS: { titulo: string; valores: SimboloEscudo[] }[] = [
-  { titulo: 'Letras', valores: ['ninguno', 'inicial', 'siglas'] },
-  { titulo: 'Animales', valores: ['aguila', 'leon', 'toro', 'lobo', 'buho', 'tiburon', 'caballo', 'felino', 'gaviota'] },
-  { titulo: 'Figuras', valores: ['estrella', 'rayo', 'corona', 'luna', 'sol', 'corazon', 'flordelis', 'trebol', 'diamante', 'llama', 'cruz', 'cruzMaltesa', 'brujula'] },
-  { titulo: 'Objetos', valores: ['pelota', 'copa', 'botin', 'bandera', 'ancla', 'timon', 'velero', 'ola', 'montana', 'palmera', 'cohete', 'engranaje', 'martillos', 'llave', 'ojo', 'ala'] },
-  { titulo: 'Guerra y piratas', valores: ['espadas', 'castillo', 'tridente', 'casco', 'calavera'] },
+  { titulo: 'Animales', valores: ['aguila', 'aguilaCabeza', 'leon', 'felino', 'lobo', 'zorro', 'oso', 'bisonte', 'ciervo', 'jabali', 'carnero', 'caballo', 'grifo', 'dragon', 'cuervo', 'gallo', 'escorpion'] },
+  { titulo: 'Figuras', valores: ['circulo', 'semicirculo', 'cuadrado', 'rombo', 'triangulo', 'estrella', 'estrella8', 'estrellaAnillo', 'solRadiante', 'aspa', 'cruzPatada', 'rayo', 'corona', 'luna', 'sol', 'corazon', 'flordelis', 'trebol', 'diamante', 'llama', 'cruz', 'cruzMaltesa', 'brujula'] },
+  { titulo: 'Objetos', valores: ['pelota', 'copa', 'botin', 'bandera', 'ancla', 'timon', 'velero', 'montana', 'palmera', 'antorcha', 'llave', 'ojo'] },
+  { titulo: 'Guerra y piratas', valores: ['espada', 'espadas', 'lanza', 'hachas', 'castillo', 'tridente', 'calavera'] },
+  { titulo: 'Realeza y trofeos', valores: ['coronaReal', 'coronaLaurel', 'copaLaureles', 'trofeo', 'medalla', 'emblemaAlado', 'flordelisB', 'escudoTemplario'] },
+  { titulo: 'Armas y cascos', valores: ['espadasCruzadas', 'espadaAlada', 'hachaBatalla', 'cascoVikingo', 'cascoEspartano', 'cascoSamurai', 'cascoEnano', 'escudoRomano'] },
+  { titulo: 'Mar y viento', valores: ['anclaGrande', 'timonGrande', 'galeon', 'faro', 'tormenta', 'rayoDoble', 'escudoRayo'] },
+  { titulo: 'Fútbol', valores: ['pelotaGrande', 'jugador', 'arquero', 'podio', 'campo', 'cornerBandera', 'silbato', 'cronometro', 'guantes', 'zapatilla', 'piernaAlada', 'medallaDeporte', 'medallaEstrella', 'cintaMedalla', 'campeon', 'banderaCuadros', 'metegol', 'laureles', 'escudoAlado', 'trofeoDiamante', 'corredor', 'patadaAlta'] },
+  { titulo: 'Industria y barrio', valores: ['yunque', 'martilloClavos', 'cascoMinero', 'petroleo', 'engranajeGrande', 'locomotora', 'cueteVuelo'] },
+  { titulo: 'Naturaleza', valores: ['pino', 'solRayos', 'garras'] },
+  { titulo: 'Piratas y misterio', valores: ['calaveraHuesos', 'calaveraPirata', 'mascaraTribal', 'totem', 'anubis', 'ojoHorus'] },
 ];
 
 export const ADORNOS_ESCUDO: { valor: AdornoEscudo; etiqueta: string }[] = [
@@ -238,20 +422,19 @@ export const ADORNOS_ESCUDO: { valor: AdornoEscudo; etiqueta: string }[] = [
 ];
 
 export const PATRONES_CAMISETA: { valor: PatronCamiseta; etiqueta: string }[] = [
-  { valor: 'liso', etiqueta: 'Lisa' },
   { valor: 'franjas', etiqueta: 'Franjas verticales' },
   { valor: 'franjasFinas', etiqueta: 'Bastones finos' },
   { valor: 'horizontales', etiqueta: 'Franjas horizontales' },
   { valor: 'mitades', etiqueta: 'Mitades' },
   { valor: 'faja', etiqueta: 'Faja horizontal' },
   { valor: 'banda', etiqueta: 'Banda diagonal' },
+  { valor: 'liso', etiqueta: 'Lisa' },
 ];
 
 export const DISENOS_CAPA: { valor: DisenoCapa; etiqueta: string }[] = [
   { valor: 'franjas', etiqueta: 'Franjas verticales' },
   { valor: 'franjasFinas', etiqueta: 'Bastones finos' },
   { valor: 'franjaCentral', etiqueta: 'Franja central' },
-  { valor: 'franjaDoble', etiqueta: 'Doble franja central' },
   { valor: 'horizontales', etiqueta: 'Franjas horizontales' },
   { valor: 'aros', etiqueta: 'Aros finos' },
   { valor: 'faja', etiqueta: 'Faja horizontal' },
@@ -259,13 +442,21 @@ export const DISENOS_CAPA: { valor: DisenoCapa; etiqueta: string }[] = [
   { valor: 'mitadInferior', etiqueta: 'Mitad inferior' },
   { valor: 'cuartos', etiqueta: 'Cuartos' },
   { valor: 'banda', etiqueta: 'Banda diagonal' },
-  { valor: 'bandaDoble', etiqueta: 'Doble banda diagonal' },
   { valor: 'diagonales', etiqueta: 'Diagonales finas' },
   { valor: 'v', etiqueta: 'V en el pecho' },
   { valor: 'hombros', etiqueta: 'Hombros' },
   { valor: 'degradado', etiqueta: 'Degradé' },
   { valor: 'tablero', etiqueta: 'Tablero' },
-  { valor: 'rombos', etiqueta: 'Rombos' },
+  { valor: 'mitadDiagonal', etiqueta: 'Mitad diagonal' },
+  { valor: 'cruz', etiqueta: 'Cruz' },
+  { valor: 'zigzag', etiqueta: 'Zigzag' },
+  { valor: 'vInv', etiqueta: 'Chevrón (punta arriba)' },
+  { valor: 'cincoFranjas', etiqueta: 'Cinco franjas (estilo Argentina 90)' },
+  { valor: 'zigzagAscendente', etiqueta: 'Zigzag ascendente (estilo Alemania 90)' },
+  { valor: 'franjasHombro', etiqueta: 'Franjas de hombro (estilo Colombia 90)' },
+  { valor: 'puntasSuperiores', etiqueta: 'Puntas desde arriba' },
+  { valor: 'rombosLateral', etiqueta: 'Rombos al costado (estilo Argentina 94)' },
+  { valor: 'dameroLateral', etiqueta: 'Damero lateral (estilo Croacia 98)' },
 ];
 
 // Colores del cuello: de 1 a 3
@@ -311,7 +502,6 @@ export function capasDe(c: ConfigCamiseta): CapaCamiseta[] {
 
 // Modelos listos: se arman con los colores que tenga el club (principal y secundario)
 export const MODELOS_CAMISETA: { id: string; nombre: string; armar: (p: string, s: string) => Partial<ConfigCamiseta> }[] = [
-  { id: 'lisa', nombre: 'Lisa', armar: (p, s) => ({ capas: [], colorMangas: p, colorCuello: s, mangaLarga: false, detalleManga: 'lisa', estiloCuello: 'redondo' }) },
   { id: 'rayada', nombre: 'Rayada', armar: (p, s) => ({ capas: [{ diseno: 'franjas', color: s }], colorMangas: p, colorCuello: s, mangaLarga: false, detalleManga: 'lisa', estiloCuello: 'redondo' }) },
   { id: 'bastones', nombre: 'Bastones', armar: (p, s) => ({ capas: [{ diseno: 'franjasFinas', color: s }], colorMangas: p, colorCuello: s, mangaLarga: false, detalleManga: 'puno', estiloCuello: 'polo' }) },
   { id: 'aros', nombre: 'Aros', armar: (p, s) => ({ capas: [{ diseno: 'aros', color: s }], colorMangas: p, colorCuello: s, mangaLarga: false, detalleManga: 'lisa', estiloCuello: 'redondo' }) },
@@ -327,6 +517,7 @@ export const MODELOS_CAMISETA: { id: string; nombre: string; armar: (p: string, 
   { id: 'diagonales', nombre: 'Diagonales', armar: (p, s) => ({ capas: [{ diseno: 'diagonales', color: s }], colorMangas: p, colorCuello: s, mangaLarga: false, detalleManga: 'lisa', estiloCuello: 'polo' }) },
   { id: 'larga', nombre: 'Manga larga', armar: (p, s) => ({ capas: [{ diseno: 'faja', color: s }], colorMangas: p, colorCuello: s, mangaLarga: true, detalleManga: 'puno', estiloCuello: 'redondo' }) },
   { id: 'doble', nombre: 'Doble banda', armar: (p, s) => ({ capas: [{ diseno: 'bandaDoble', color: s }], colorMangas: p, colorCuello: s, mangaLarga: false, detalleManga: 'doble', estiloCuello: 'v' }) },
+  { id: 'lisa', nombre: 'Lisa', armar: (p, s) => ({ capas: [], colorMangas: p, colorCuello: s, mangaLarga: false, detalleManga: 'lisa', estiloCuello: 'redondo' }) },
 ];
 
 export const CLUB_POR_DEFECTO: ConfigClub = {
@@ -411,21 +602,22 @@ export function guardarClub(club: ConfigClub): void {
 type Rango = [min: number, max: number, paso: number, porDefecto: number];
 export const PARAMS_CAPA: Record<TipoCapa, { etiqueta: string; cantidad?: Rango; grosor?: Rango; angulo?: Rango; posicion?: Rango; escala?: Rango; figura?: boolean; ayuda: string }> = {
   rayas: { etiqueta: 'Rayas', cantidad: [1, 12, 1, 3], grosor: [2, 50, 1, 14], angulo: [-90, 90, 5, 0], posicion: [-50, 50, 1, 0], ayuda: 'Verticales, horizontales o inclinadas: elegí cuántas y cuánto ancho.' },
-  mitad: { etiqueta: 'Mitad', angulo: [-180, 180, 5, 0], posicion: [-40, 40, 1, 0], ayuda: 'Divide el escudo en dos. El ángulo decide hacia dónde.' },
-  cuarteles: { etiqueta: 'Cuarteles', angulo: [-90, 90, 5, 0], ayuda: 'Cuatro sectores alternados.' },
+  mitad: { etiqueta: 'Mitad', grosor: [0, 60, 1, 0], angulo: [-180, 180, 5, 0], posicion: [-40, 40, 1, 0], ayuda: 'Divide el escudo en dos. Con grosor 0 es una mitad; con más, una franja de ese ancho.' },
+  cuarteles: { etiqueta: 'Cuarteles', grosor: [0, 30, 1, 0], angulo: [-90, 90, 5, 0], posicion: [-30, 30, 1, 0], ayuda: 'Cuatro sectores alternados. El grosor deja una cruz libre entre ellos.' },
   cruz: { etiqueta: 'Cruz', grosor: [4, 40, 1, 16], angulo: [0, 90, 5, 0], posicion: [-40, 40, 1, 0], ayuda: 'Con 45° es un aspa; corriendo la posición, una cruz nórdica.' },
-  chevron: { etiqueta: 'Chevron', cantidad: [1, 4, 1, 1], grosor: [6, 30, 1, 16], posicion: [-50, 50, 1, 0], ayuda: 'Una o más uves.' },
-  jefe: { etiqueta: 'Franja superior', grosor: [8, 70, 1, 34], ayuda: 'Un sector de arriba.' },
-  pila: { etiqueta: 'Pila', grosor: [10, 55, 1, 36], ayuda: 'Triángulo que baja desde arriba.' },
-  bordura: { etiqueta: 'Borde ancho', grosor: [3, 22, 1, 9], ayuda: 'Un marco de color pegado al borde.' },
-  figuras: { etiqueta: 'Figuras', figura: true, escala: [0.5, 2.2, 0.1, 1], angulo: [-45, 45, 5, 0], ayuda: 'Un campo de puntos, estrellas, rombos y más.' },
+  chevron: { etiqueta: 'Chevron', cantidad: [1, 4, 1, 1], grosor: [6, 30, 1, 16], angulo: [-45, 45, 5, 0], posicion: [-50, 50, 1, 0], ayuda: 'Una o más uves.' },
+  jefe: { etiqueta: 'Franja superior', grosor: [8, 70, 1, 34], angulo: [-90, 90, 5, 0], posicion: [-30, 60, 1, 0], ayuda: 'Un sector de arriba.' },
+  pila: { etiqueta: 'Pila', grosor: [10, 55, 1, 36], angulo: [-180, 180, 5, 0], posicion: [-40, 40, 1, 0], ayuda: 'Triángulo que baja desde arriba.' },
+  bordura: { etiqueta: 'Borde ancho', grosor: [3, 22, 1, 9], posicion: [0, 20, 1, 0], ayuda: 'Un marco de color pegado al borde.' },
+  figuras: { etiqueta: 'Figuras', figura: true, escala: [0.5, 2.2, 0.1, 1], grosor: [30, 250, 10, 100], angulo: [-45, 45, 5, 0], posicion: [-30, 30, 1, 0], ayuda: 'Un campo de puntos, estrellas, rombos y más.' },
   concentricos: { etiqueta: 'Anillos', cantidad: [1, 5, 1, 2], grosor: [2, 14, 1, 7], posicion: [-30, 30, 1, 0], ayuda: 'Círculos concéntricos.' },
-  rayos: { etiqueta: 'Rayos', cantidad: [4, 16, 2, 6], angulo: [0, 90, 5, 0], ayuda: 'Sectores que salen del centro.' },
-  olas: { etiqueta: 'Olas', cantidad: [1, 4, 1, 1], grosor: [4, 20, 1, 12], posicion: [-40, 40, 1, 0], ayuda: 'Una o más franjas onduladas.' },
-  sierra: { etiqueta: 'Dientes', cantidad: [3, 10, 1, 5], grosor: [8, 40, 1, 20], ayuda: 'Dientes de sierra abajo de una franja superior.' },
-  degradado: { etiqueta: 'Degradado', angulo: [-180, 180, 15, 90], ayuda: 'Pasa suavemente del color de fondo al de la capa.' },
+  rayos: { etiqueta: 'Rayos', cantidad: [4, 16, 2, 6], grosor: [10, 90, 5, 50], angulo: [0, 90, 5, 0], posicion: [-30, 30, 1, 0], ayuda: 'Sectores que salen del centro.' },
+  olas: { etiqueta: 'Olas', cantidad: [1, 4, 1, 1], grosor: [4, 20, 1, 12], angulo: [-90, 90, 5, 0], posicion: [-40, 40, 1, 0], ayuda: 'Una o más franjas onduladas.' },
+  sierra: { etiqueta: 'Dientes', cantidad: [3, 10, 1, 5], grosor: [8, 40, 1, 20], angulo: [-90, 90, 5, 0], posicion: [-30, 40, 1, 0], ayuda: 'Dientes de sierra abajo de una franja superior.' },
+  estrellas: { etiqueta: 'Estrellas', escala: [0.5, 2.2, 0.1, 1], angulo: [-45, 45, 5, 0], posicion: [-30, 30, 1, 0], ayuda: 'Un campo de estrellas: elegí el tamaño, la inclinación y la posición.' },
+  degradado: { etiqueta: 'Degradado', grosor: [30, 200, 5, 100], angulo: [-180, 180, 15, 90], posicion: [-40, 60, 1, 0], ayuda: 'Pasa suavemente del color de fondo al de la capa.' },
 };
-export const TIPOS_CAPA = Object.keys(PARAMS_CAPA) as TipoCapa[];
+export const TIPOS_CAPA = (Object.keys(PARAMS_CAPA) as TipoCapa[]).filter((t) => t !== 'jefe'); // la franja superior se hace con la división "Mitad"
 export const FIGURAS_CAPA: { valor: FiguraCapa; etiqueta: string }[] = [
   { valor: 'circulos', etiqueta: 'Círculos' }, { valor: 'puntos', etiqueta: 'Puntos' }, { valor: 'rombos', etiqueta: 'Rombos' },
   { valor: 'estrellas', etiqueta: 'Estrellas' }, { valor: 'cruces', etiqueta: 'Cruces' }, { valor: 'ajedrez', etiqueta: 'Ajedrez' },

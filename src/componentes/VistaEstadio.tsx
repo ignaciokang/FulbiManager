@@ -1,6 +1,6 @@
 import { useId, type ReactElement } from 'react';
 import type { ConfigClub } from '../club';
-import type { ColoresEstadio, ModeloEstadio, SectorEstadio } from '../estadio';
+import { colorFachada2PorDefecto, colorFachadaPorDefecto, composicionLuces, MEJORAS_COMPLETO, type ColoresEstadio, type MejorasEstadio, type ModeloEstadio, type SectorEstadio } from '../estadio';
 import { EscudoContenido, siglasDe } from './Escudo';
 
 // Vista aérea del estadio en un lienzo de 600 x 400. Cada modelo es un estadio terminado:
@@ -11,8 +11,10 @@ const CX = 300, CY = 200;
 interface Props {
   club: ConfigClub;
   modelo: ModeloEstadio;
+  mejoras?: MejorasEstadio; // solo para las formas (rectangular, ovalado, octogonal, coliseo); sin esto se dibuja completo
   colores?: ColoresEstadio;
   seleccion?: SectorEstadio | null;
+  hinchada?: boolean; // dibuja gente en las bandejas
   ancho?: number;
 }
 
@@ -36,16 +38,49 @@ const dPoli = (pts: [number, number][]) => `M${pts.map(([x, y]) => `${x.toFixed(
 interface Radio { rx: number; ry: number }
 const anilloSE = (a: Radio, b: Radio, f: Forma) => dPoli(poli(b.rx, b.ry, f)) + dPoli(poli(a.rx, a.ry, f));
 
-// Los modelos de tazón cerrado: forma, radios iniciales y tamaño de cada anillo
-interface Tazon { forma: Forma; rx0: number; ry0: number; k: number; bajo: number; alto: number; palco: number; anchoPalcos: number; techo: 'ninguno' | 'parcial' | 'lados' | 'completo' | 'malla'; luces: number; extra?: 'fachada' | 'arcos' }
+// Las formas de tazón: geometría base y tamaño de las bandejas. Lo demás (anillos, palcos, techo, luces, fachada) viene de las mejoras.
+interface Tazon { forma: Forma; rx0: number; ry0: number; k: number; bajo: number; alto: number; palco: number; anchoPalcos: number }
 const TAZONES: Partial<Record<ModeloEstadio, Tazon>> = {
-  rectangular: { forma: { k: 'se', p: 4.6 }, rx0: 158, ry0: 108, k: 0.88, bajo: 30, alto: 22, palco: 0, anchoPalcos: 200, techo: 'lados', luces: 4 },
-  ovalado: { forma: { k: 'se', p: 2 }, rx0: 168, ry0: 113, k: 0.88, bajo: 30, alto: 28, palco: 8, anchoPalcos: 0, techo: 'completo', luces: 24 },
-  fachada: { forma: { k: 'se', p: 3.3 }, rx0: 158, ry0: 108, k: 0.88, bajo: 30, alto: 28, palco: 8, anchoPalcos: 0, techo: 'completo', luces: 24, extra: 'fachada' },
-  octogonal: { forma: { k: 'oct', c: 1.6 }, rx0: 160, ry0: 110, k: 0.88, bajo: 30, alto: 24, palco: 8, anchoPalcos: 0, techo: 'lados', luces: 8 },
-  coliseo: { forma: { k: 'se', p: 2 }, rx0: 142, ry0: 142, k: 1, bajo: 14, alto: 18, palco: 4, anchoPalcos: 0, techo: 'ninguno', luces: 0, extra: 'arcos' },
-  techado: { forma: { k: 'se', p: 4.6 }, rx0: 158, ry0: 108, k: 0.88, bajo: 28, alto: 26, palco: 6, anchoPalcos: 0, techo: 'malla', luces: 12 },
+  rectangular: { forma: { k: 'se', p: 4.6 }, rx0: 158, ry0: 108, k: 0.88, bajo: 30, alto: 24, palco: 8, anchoPalcos: 200 },
+  ovalado: { forma: { k: 'se', p: 2 }, rx0: 168, ry0: 113, k: 0.88, bajo: 30, alto: 28, palco: 8, anchoPalcos: 200 },
+  octogonal: { forma: { k: 'oct', c: 1.6 }, rx0: 160, ry0: 110, k: 0.88, bajo: 30, alto: 24, palco: 8, anchoPalcos: 200 },
+  coliseo: { forma: { k: 'se', p: 2 }, rx0: 142, ry0: 142, k: 1, bajo: 14, alto: 18, palco: 4, anchoPalcos: 200 },
 };
+
+// Cómo se reparte un tazón según sus mejoras: capas de afuera hacia adentro (bandejas y anillos de palcos), fachada y techo.
+// Lo usan la vista desde arriba y el corte lateral.
+export function layoutTazon(modelo: ModeloEstadio, m: MejorasEstadio) {
+  const cfg = TAZONES[modelo];
+  if (!cfg) return null;
+  const n = m.anillos;
+  // grosor de cada bandeja: con tres anillos son más finas para que el estadio no se agrande de más
+  const tam = n === 1 ? [cfg.bajo] : n === 2 ? [cfg.bajo, cfg.alto] : [Math.round(cfg.bajo * 0.75), Math.round(cfg.alto * 0.75), Math.round(cfg.alto * 0.7)];
+  const extra = m.fachada !== 'ninguna' ? 'fachada' : null;
+  const extraFach = extra === 'fachada' ? 19 : 0;
+  // capas de afuera hacia adentro: bandejas (b) y anillos de palcos (v). Con 1 anillo los palcos son franjas aparte.
+  const capas: { t: 'b' | 'v'; w: number }[] = [{ t: 'b', w: tam[0] }];
+  if (n >= 2) {
+    if (m.palcos >= 1) capas.push({ t: 'v', w: cfg.palco });
+    capas.push({ t: 'b', w: tam[1] });
+  }
+  if (n === 3) {
+    if (m.palcos === 2) capas.push({ t: 'v', w: cfg.palco });
+    capas.push({ t: 'b', w: tam[2] });
+  } else if (n === 2 && m.palcos === 2) capas.push({ t: 'v', w: cfg.palco });
+  const d1 = tam[0];
+  const d3 = capas.reduce((t, c) => t + c.w, 0);
+  const dtecho = d3 + (m.techo === 'malla' ? 16 : m.techo === 'visera' ? 8 : 14);
+  return { cfg, n, capas, d1, d3, extra, extraFach, dtecho };
+}
+
+// Punto del borde de un tazón (relativo al centro de la cancha), a un ángulo g y a una distancia d del borde de la explanada.
+// Lo usa la vista isométrica.
+export function puntoTazon(modelo: ModeloEstadio, g: number, d: number): [number, number] {
+  const cfg = TAZONES[modelo];
+  if (!cfg) return [0, 0];
+  const [x, y] = se(g, cfg.rx0 + d, cfg.ry0 + d * cfg.k, cfg.forma);
+  return [x - CX, y - CY];
+}
 
 // Oscurece un color #rrggbb multiplicándolo por un factor
 function sombrear(hex: string, f: number): string {
@@ -54,20 +89,25 @@ function sombrear(hex: string, f: number): string {
   return `#${c((n >> 16) & 255)}${c((n >> 8) & 255)}${c(n & 255)}`;
 }
 
-export function VistaEstadio({ club, modelo, colores = {}, seleccion = null, ancho = 600 }: Props) {
+export function VistaEstadio({ club, modelo, mejoras, colores = {}, seleccion = null, hinchada = false, ancho = 600 }: Props) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const e = club.escudo;
   const col = club.camisetaTitular.colorPrincipal;
   const col2 = club.camisetaTitular.colorSecundario;
   const cAsientos = colores.asientos ?? col;
+  const cAsientosPor = [cAsientos, colores.asientos2 ?? cAsientos, colores.asientos3 ?? cAsientos]; // por bandeja
   const cH1 = colores.hinchada1 ?? col;
   const cH2 = colores.hinchada2 ?? col2;
   const cPalcos = colores.palcos ?? '#f5c542';
   const cCesped = colores.cesped ?? '#2f8f46';
   const cFachada = colores.fachada;
+  const fachadaTipo = mejoras?.fachada ?? 'ninguna';
+  const cFachadaBase = cFachada ?? colorFachadaPorDefecto(fachadaTipo, col);
+  const cFachada2 = colores.fachada2 ?? colorFachada2PorDefecto(fachadaTipo, cFachadaBase, col2);
+  const cespedEstilo = mejoras?.cesped ?? 'rayas';
   const atenuar = (s: SectorEstadio) => (seleccion && seleccion !== s ? 0.38 : 1);
   const resalte = (s: SectorEstadio) => (seleccion === s ? { stroke: '#ffffff', strokeWidth: 2.4 } : { stroke: 'rgba(0,0,0,0.5)', strokeWidth: 1 });
-  const rel = (s: SectorEstadio) => `url(#${id}${s === 'populares' ? 'pop' : 'pla'})`;
+  const rel = (s: SectorEstadio, bandeja = 0) => `url(#${id}${s === 'populares' ? 'pop' : `pla${bandeja}`})`;
 
   const defs = (
     <defs>
@@ -80,10 +120,20 @@ export function VistaEstadio({ club, modelo, colores = {}, seleccion = null, anc
         <circle cx="1.4" cy="7" r="1.25" fill="#f3f4f6" />
         <circle cx="5.6" cy="7.4" r="1.25" fill={cH2} />
       </pattern>
-      <pattern id={`${id}pla`} width="6" height="5" patternUnits="userSpaceOnUse">
-        <rect width="6" height="5" fill="#1f2531" />
-        <rect x="0.6" y="0.8" width="4.8" height="3" rx="1" fill={cAsientos} />
-        <rect x="0.9" y="1" width="4.2" height="0.9" rx="0.4" fill="rgba(255,255,255,0.22)" />
+      {cAsientosPor.map((ca, k) => (
+        <pattern key={`pla${k}`} id={`${id}pla${k}`} width="6" height="5" patternUnits="userSpaceOnUse">
+          <rect width="6" height="5" fill="#1f2531" />
+          <rect x="0.6" y="0.8" width="4.8" height="3" rx="1" fill={ca} />
+          <rect x="0.9" y="1" width="4.2" height="0.9" rx="0.4" fill="rgba(255,255,255,0.22)" />
+        </pattern>
+      ))}
+      <pattern id={`${id}gente`} width="9" height="9" patternUnits="userSpaceOnUse">
+        {[[1.6, 2.2, cH1, '#e0ac8a'], [5.6, 1.8, '#f3f4f6', '#c68642'], [3.4, 5.8, cH2, '#8d5524'], [7.4, 6.4, cH1, '#f1c27d']].map(([x, y, cam, piel], k) => (
+          <g key={k}>
+            <circle cx={Number(x)} cy={Number(y) + 1.1} r={1.5} fill={String(cam)} />
+            <circle cx={Number(x)} cy={Number(y) - 0.7} r={0.9} fill={String(piel)} />
+          </g>
+        ))}
       </pattern>
       <pattern id={`${id}eh`} width="6" height="5" patternUnits="userSpaceOnUse">
         <rect width="6" height="1.1" fill="rgba(0,0,0,0.32)" />
@@ -95,9 +145,70 @@ export function VistaEstadio({ club, modelo, colores = {}, seleccion = null, anc
         <rect width="24" height="12" fill={sombrear(cCesped, 0.86)} />
         <rect y="12" width="24" height="12" fill={sombrear(cCesped, 0.78)} />
       </pattern>
-      <pattern id={`${id}rombo`} width="12" height="12" patternUnits="userSpaceOnUse">
-        <rect width="12" height="12" fill={cFachada ?? col} />
-        <path d="M6 0 L12 6 L6 12 L0 6 Z" fill="rgba(255,255,255,0.16)" stroke="rgba(255,255,255,0.4)" strokeWidth={0.7} />
+      <pattern id={`${id}rombo`} width={mejoras?.fachada === 'columnas' ? 16 : 12} height={mejoras?.fachada === 'ladrillo' ? 8 : 12} patternUnits="userSpaceOnUse">
+        {fachadaTipo === 'ladrillo' ? (
+          <>
+            <rect width="12" height="8" fill={cFachadaBase} />
+            <path d="M0 0.4 H12 M0 4.4 H12 M3 0.4 V4.4 M9 4.4 V8.4" stroke={cFachada2} strokeOpacity={0.7} strokeWidth={0.8} fill="none" />
+          </>
+        ) : fachadaTipo === 'vidrio' ? (
+          <>
+            <rect width="12" height="12" fill={cFachadaBase} />
+            <rect width="6" height="12" fill="rgba(255,255,255,0.22)" />
+            <path d="M0 0 V12 M6 0 V12" stroke={cFachada2} strokeOpacity={0.7} strokeWidth={0.8} />
+          </>
+        ) : fachadaTipo === 'columnas' ? (
+          <>
+            <rect width="16" height="12" fill={cFachada2} />
+            <rect width="6" height="12" fill={cFachadaBase} />
+          </>
+        ) : fachadaTipo === 'franjas' ? (
+          <>
+            <rect width="12" height="12" fill={cFachadaBase} />
+            <rect width="6" height="12" fill={cFachada2} />
+          </>
+        ) : fachadaTipo === 'tiras' ? (
+          <>
+            <rect width="12" height="12" fill={cFachadaBase} />
+            <rect y="4" width="12" height="4" fill={cFachada2} />
+          </>
+        ) : fachadaTipo === 'escamas' ? (
+          <>
+            <rect width="12" height="12" fill={cFachadaBase} />
+            {[[0, 0], [12, 0], [0, 12], [12, 12], [6, 6]].map(([x, y], k) => (
+              <g key={k}>
+                <circle cx={x} cy={y} r={6} fill={cFachadaBase} stroke={cFachada2} strokeOpacity={0.6} strokeWidth={0.8} />
+                <circle cx={x} cy={y} r={3.2} fill={cFachada2} fillOpacity={0.16} />
+              </g>
+            ))}
+          </>
+        ) : fachadaTipo === 'zigzag' ? (
+          <>
+            <rect width="12" height="12" fill={cFachadaBase} />
+            <path d="M0 3 L3 0 L6 3 L9 0 L12 3 M0 9 L3 6 L6 9 L9 6 L12 9" stroke={cFachada2} strokeWidth={2} fill="none" />
+          </>
+        ) : fachadaTipo === 'diagonales' ? (
+          <>
+            <rect width="12" height="12" fill={cFachadaBase} />
+            <path d="M0 6 L6 0 L12 0 L0 12 Z M12 6 L12 12 L6 12 Z" fill={cFachada2} />
+          </>
+        ) : fachadaTipo === 'degrade' ? (
+          <>
+            <rect width="12" height="12" fill={cFachadaBase} />
+            <rect width="12" height="6" fill={cFachada2} fillOpacity={0.5} />
+          </>
+        ) : fachadaTipo === 'mosaico' ? (
+          <>
+            <rect width="12" height="12" fill={cFachadaBase} />
+            <rect width="6" height="6" fill={cFachada2} />
+            <rect x="6" y="6" width="6" height="6" fill={cFachada2} />
+          </>
+        ) : (
+          <>
+            <rect width="12" height="12" fill={cFachadaBase} />
+            <path d="M6 0 L12 6 L6 12 L0 6 Z" fill={cFachada2} fillOpacity={colores.fachada2 ? 0.7 : 0.16} stroke={cFachada2} strokeOpacity={0.5} strokeWidth={0.7} />
+          </>
+        )}
       </pattern>
       <filter id={`${id}sh`} x="-20%" y="-20%" width="140%" height="140%">
         <feDropShadow dx="0" dy="4" stdDeviation="4" floodColor="#000" floodOpacity="0.55" />
@@ -110,6 +221,16 @@ export function VistaEstadio({ club, modelo, colores = {}, seleccion = null, anc
         <stop offset="0" stopColor="#e5e7eb" stopOpacity="0.38" />
         <stop offset="1" stopColor="#9ca3af" stopOpacity="0.16" />
       </linearGradient>
+      <clipPath id={`${id}campo`}><rect x={PX0} y={PY0} width={PW} height={PH} /></clipPath>
+      <pattern id={`${id}rbo`} width="28" height="28" patternUnits="userSpaceOnUse" patternTransform={`rotate(45 ${CX} ${CY})`}>
+        <rect width="28" height="28" fill="rgba(255,255,255,0.05)" />
+        <rect width="14" height="14" fill="rgba(0,0,0,0.09)" />
+        <rect x="14" y="14" width="14" height="14" fill="rgba(0,0,0,0.09)" />
+      </pattern>
+      <pattern id={`${id}burb`} width="14" height="14" patternUnits="userSpaceOnUse">
+        <rect width="14" height="14" fill={cFachada ?? col} />
+        <path d="M7 1 L13 7 L7 13 L1 7 Z" fill="rgba(255,255,255,0.28)" stroke="rgba(255,255,255,0.65)" strokeWidth={0.8} />
+      </pattern>
       <clipPath id={`${id}cIzq`}><polygon points="0,0 300,200 0,400" /></clipPath>
       <clipPath id={`${id}cDer`}><polygon points="600,0 300,200 600,400" /></clipPath>
       <clipPath id={`${id}cArr`}><polygon points="0,0 600,0 300,200" /></clipPath>
@@ -146,6 +267,7 @@ export function VistaEstadio({ club, modelo, colores = {}, seleccion = null, anc
           {oscuro > 0 && <path d={d} fillRule="evenodd" fill={`rgba(0,0,0,${oscuro})`} stroke="none" />}
         </g>
       )),
+      ...(hinchada ? [<path key={`${key}gente`} d={d} fillRule="evenodd" fill={`url(#${id}gente)`} opacity={seleccion ? 0.4 : 1} />] : []),
       <g key={`${key}det`} opacity={seleccion ? 0.5 : 1}>{escalones}{pasillos}</g>,
     ];
   };
@@ -167,9 +289,24 @@ export function VistaEstadio({ club, modelo, colores = {}, seleccion = null, anc
     <g>
       {extra.pasto && <rect x={PX0 - 10} y={PY0 - 10} width={PW + 20} height={PH + 20} fill={`url(#${id}pas)`} />}
       <rect x={PX0} y={PY0} width={PW} height={PH} fill={cCesped} />
-      {Array.from({ length: 12 }, (_, i) => (
+      {cespedEstilo === 'rayas' && Array.from({ length: 12 }, (_, i) => (
         <rect key={i} x={PX0 + (i * PW) / 12} y={PY0} width={PW / 12} height={PH} fill={i % 2 ? 'rgba(0,0,0,0.09)' : 'rgba(255,255,255,0.05)'} />
       ))}
+      {cespedEstilo === 'horizontal' && Array.from({ length: 8 }, (_, i) => (
+        <rect key={i} x={PX0} y={PY0 + (i * PH) / 8} width={PW} height={PH / 8} fill={i % 2 ? 'rgba(0,0,0,0.09)' : 'rgba(255,255,255,0.05)'} />
+      ))}
+      {cespedEstilo === 'cuadros' && Array.from({ length: 8 * 12 }, (_, k) => {
+        const i = k % 12, j = Math.floor(k / 12);
+        return <rect key={k} x={PX0 + (i * PW) / 12} y={PY0 + (j * PH) / 8} width={PW / 12} height={PH / 8} fill={(i + j) % 2 ? 'rgba(0,0,0,0.09)' : 'rgba(255,255,255,0.05)'} />;
+      })}
+      {cespedEstilo === 'rombos' && <rect x={PX0} y={PY0} width={PW} height={PH} fill={`url(#${id}rbo)`} />}
+      {cespedEstilo === 'circulos' && (
+        <g clipPath={`url(#${id}campo)`}>
+          {Array.from({ length: 10 }, (_, i) => (
+            <circle key={i} cx={CX} cy={CY} r={150 - i * 15} fill={i % 2 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.09)'} />
+          ))}
+        </g>
+      )}
       <g fill="none" stroke="rgba(255,255,255,0.88)" strokeWidth={1.4}>
         <rect x={PX0} y={PY0} width={PW} height={PH} />
         <line x1={CX} y1={PY0} x2={CX} y2={PY0 + PH} />
@@ -269,7 +406,7 @@ export function VistaEstadio({ club, modelo, colores = {}, seleccion = null, anc
 
   const apron = (f: Forma, rx: number, ry: number): ReactElement => <path key="ap" d={dPoli(poli(rx, ry, f))} fill={`url(#${id}pas)`} />;
   // tribuna de un tazón cerrado, repartida en cuatro cuñas (populares a los costados, plateas arriba y abajo)
-  const bandeja = (key: string, f: Forma, a: Radio, b: Radio, oscuro = 0): ReactElement[] => {
+  const bandeja = (key: string, f: Forma, a: Radio, b: Radio, oscuro = 0, nBandeja = 0): ReactElement[] => {
     const d = anilloSE(a, b, f);
     const cunas: [string, SectorEstadio, string][] = [['Izq', 'populares', 'izq'], ['Der', 'populares', 'der'], ['Arr', 'plateas', 'arr'], ['Aba', 'plateas', 'aba']];
     const escalones = [0.25, 0.5, 0.75].map((fr) => (
@@ -284,42 +421,54 @@ export function VistaEstadio({ club, modelo, colores = {}, seleccion = null, anc
     return [
       ...cunas.map(([c, sec, k]) => (
         <g key={`${key}${k}`} clipPath={`url(#${id}c${c})`} {...resalte(sec)} opacity={atenuar(sec)}>
-          <path d={d} fillRule="evenodd" fill={rel(sec)} />
+          <path d={d} fillRule="evenodd" fill={rel(sec, nBandeja)} />
           {oscuro > 0 && <path d={d} fillRule="evenodd" fill={`rgba(0,0,0,${oscuro})`} stroke="none" />}
         </g>
       )),
+      ...(hinchada ? [<path key={`${key}gente`} d={d} fillRule="evenodd" fill={`url(#${id}gente)`} opacity={seleccion ? 0.4 : 1} />] : []),
       <g key={`${key}det`} opacity={seleccion ? 0.5 : 1}>{escalones}{pasillos}</g>,
     ];
   };
 
   const cfg = TAZONES[modelo];
   const esTazon = !!cfg;
+  let escalaTazon = 1; // si el estadio crece demasiado, se achica todo para que entre en el lienzo
   if (cfg) {
+    const m = mejoras ?? MEJORAS_COMPLETO;
     const f = cfg.forma;
     const R = (d: number): Radio => ({ rx: cfg.rx0 + d, ry: cfg.ry0 + d * cfg.k });
-    const d1 = cfg.bajo, dp = cfg.palco, d2 = d1 + dp, d3 = d2 + cfg.alto;
-    const extraFach = cfg.extra === 'fachada' ? 19 : cfg.extra === 'arcos' ? 12 : 0;
-    const dtecho = d3 + (cfg.techo === 'malla' ? 16 : 14);
+    const { n, capas, d1, d3, extra, extraFach, dtecho } = layoutTazon(modelo, m)!;
+    const dLuces = dtecho + extraFach + 8;
+    escalaTazon = Math.min(1, 192 / (cfg.ry0 + cfg.k * dLuces), 292 / (cfg.rx0 + dLuces));
     fondo = [<ellipse key="gl" cx={CX} cy={CY} rx={290} ry={198} fill={`url(#${id}luz)`} />, apron(f, cfg.rx0, cfg.ry0)];
-    const elementos: ReactElement[] = [...bandeja('b1', f, R(0), R(d1))];
-    if (dp > 0) {
-      elementos.push(
-        <g key="vip" {...resalte('palcos')} opacity={atenuar('palcos')}>
-          <path d={anilloSE(R(d1), R(d2), f)} fillRule="evenodd" fill="#1b2230" />
-          <path d={dPoli(poli(R(d1 + dp / 2).rx, R(d1 + dp / 2).ry, f))} fill="none" stroke={cPalcos} strokeWidth={Math.max(2, dp - 2.6)} strokeDasharray="9 3" />
-        </g>,
+    const elementos: ReactElement[] = [];
+    let d = 0, nb = 0, nv = 0;
+    for (const c of capas) {
+      if (c.t === 'b') {
+        elementos.push(...bandeja(`b${nb + 1}`, f, R(d), R(d + c.w), [0, 0.18, 0.28][nb], nb));
+        nb++;
+      } else {
+        elementos.push(
+          <g key={`vip${nv}`} {...resalte('palcos')} opacity={atenuar('palcos')}>
+            <path d={anilloSE(R(d), R(d + c.w), f)} fillRule="evenodd" fill="#1b2230" />
+            <path d={dPoli(poli(R(d + c.w / 2).rx, R(d + c.w / 2).ry, f))} fill="none" stroke={cPalcos} strokeWidth={Math.max(2, c.w - 2.6)} strokeDasharray="9 3" />
+          </g>,
+        );
+        nv++;
+      }
+      d += c.w;
+    }
+    if (n === 1 && m.palcos >= 1) {
+      // con un solo anillo, los palcos son franjas doradas en el borde alto (y en el bajo si son dos)
+      (m.palcos === 2 ? ['Ar', 'Ab'] : ['Ar']).forEach((z) =>
+        elementos.push(
+          <g key={`vip${z}`} {...resalte('palcos')} opacity={atenuar('palcos')} clipPath={`url(#${id}palco${z})`}>
+            <path d={dPoli(poli(R(d1).rx + 1.5, R(d1).ry + 1.4, f))} fill="none" stroke={cPalcos} strokeWidth={5.4} strokeDasharray="11 4" />
+          </g>,
+        ),
       );
     }
-    elementos.push(...bandeja('b3', f, R(d2), R(d3), 0.18));
-    if (dp === 0) {
-      // palcos: una tira dorada en la parte alta, entre las dos bandejas
-      elementos.push(
-        <g key="vip" {...resalte('palcos')} opacity={atenuar('palcos')} clipPath={`url(#${id}palcoAr)`}>
-          <path d={dPoli(poli(R(d1).rx + 1.5, R(d1).ry + 1.4, f))} fill="none" stroke={cPalcos} strokeWidth={5.4} strokeDasharray="11 4" />
-        </g>,
-      );
-    }
-    if (cfg.extra === 'fachada') {
+    if (extra === 'fachada') {
       elementos.push(
         <g key="fach">
           <path d={anilloSE(R(d3), R(d3 + 16), f)} fillRule="evenodd" fill={`url(#${id}rombo)`} stroke="rgba(255,255,255,0.55)" strokeWidth={1} />
@@ -327,35 +476,75 @@ export function VistaEstadio({ club, modelo, colores = {}, seleccion = null, anc
         </g>,
       );
     }
-    if (cfg.extra === 'arcos') {
-      // arcadas de piedra: un anillo claro con arcos oscuros y un parapeto
+    {
+      // la entrada principal (todos los estadios la tienen): un portal con un cartel con el escudo, sobre la tribuna de abajo
+      const rr = R(d3 + extraFach + 3);
+      const [ex, ey] = se(90, rr.rx, rr.ry, f);
+      const inicial = club.nombre.trim().charAt(0).toUpperCase() || '?';
       elementos.push(
-        <g key="arcos">
-          <path d={anilloSE(R(d3), R(d3 + 12), f)} fillRule="evenodd" fill={cFachada ?? '#b9aa88'} stroke="rgba(0,0,0,0.45)" />
-          <path d={dPoli(poli(R(d3 + 6).rx, R(d3 + 6).ry, f))} fill="none" stroke="#2a2a30" strokeWidth={7} strokeDasharray="5 4" />
-          <path d={anilloSE(R(d3 + 12), R(d3 + 15), f)} fillRule="evenodd" fill="#d8ccae" />
+        <g key="entrada">
+          <rect x={ex - 17} y={ey - 3} width={34} height={11} rx={2.5} fill="#10151f" stroke="#e5e7eb" strokeWidth={1} />
+          <rect x={ex - 17} y={ey - 3} width={34} height={3} rx={1.5} fill={colores.acento ?? col} />
+          <g transform={`translate(${ex - 4.4} ${ey - 4.2}) scale(0.088)`}>
+            <EscudoContenido escudo={club.escudo} inicial={inicial} siglas={siglasDe(club.escudo, club.nombre)} />
+          </g>
         </g>,
       );
     }
+    if (m.banderas !== 'ninguna') {
+      const rb = R(d3 + extraFach + 4);
+      const bandera = (x: number, y: number, k: string) => (
+        <g key={k}>
+          <line x1={x} y1={y} x2={x} y2={y - 8} stroke="#9ca3af" strokeWidth={0.8} />
+          <polygon points={`${x},${y - 8} ${x + 6},${y - 6.5} ${x},${y - 5}`} fill={colores.bandera1 ?? col} />
+          <polygon points={`${x},${y - 5} ${x + 6},${y - 3.5} ${x},${y - 2}`} fill={colores.bandera2 ?? col2} />
+        </g>
+      );
+      if (m.banderas === 'entrada') {
+        for (const gg of [90 - 19, 90 + 19]) { const [bx, by] = se(gg, rb.rx, rb.ry, f); elementos.push(bandera(bx, by, `be${gg}`)); }
+      } else if (m.banderas === 'perimetro') {
+        for (let q = 0; q < 12; q++) {
+          const gg = q * 30 + 15;
+          if (Math.abs(gg - 90) < 16) continue;
+          const [bx, by] = se(gg, rb.rx, rb.ry, f);
+          elementos.push(bandera(bx, by, `bp${q}`));
+        }
+      } else {
+        const trazo = dPoli(poli(R(d3 + extraFach + 1.5).rx, R(d3 + extraFach + 1.5).ry, f));
+        elementos.push(
+          <g key="banderines" fill="none" strokeWidth={3.2}>
+            <path d={trazo} stroke={colores.bandera1 ?? col} strokeDasharray="3 6" />
+            <path d={trazo} stroke={colores.bandera2 ?? col2} strokeDasharray="3 6" strokeDashoffset={3} />
+            <path d={trazo} stroke="#f3f4f6" strokeDasharray="3 6" strokeDashoffset={6} />
+          </g>,
+        );
+      }
+    }
     const techoElems: ReactElement[] = [];
-    if (cfg.techo === 'completo') {
-      const vigas = Array.from({ length: 48 }, (_, i) => {
-        const g = i * 7.5;
-        const [xa, ya] = se(g, R(d3 + extraFach).rx, R(d3 + extraFach).ry, f);
-        const [xb, yb] = se(g, R(dtecho + extraFach).rx, R(dtecho + extraFach).ry, f);
+    const vigasDe = (a: Radio, b: Radio, cant: number): ReactElement[] =>
+      Array.from({ length: cant }, (_, i) => {
+        const g = (i * 360) / cant;
+        const [xa, ya] = se(g, a.rx, a.ry, f);
+        const [xb, yb] = se(g, b.rx, b.ry, f);
         return <line key={i} x1={xa} y1={ya} x2={xb} y2={yb} stroke="rgba(255,255,255,0.45)" strokeWidth={0.9} />;
       });
-      techoElems.push(<path key="t" d={anilloSE(R(d3 + extraFach), R(dtecho + extraFach), f)} fillRule="evenodd" fill={`url(#${id}techo)`} stroke="rgba(255,255,255,0.5)" />, <g key="v">{vigas}</g>);
-    } else if (cfg.techo === 'malla') {
-      // techo de malla que cubre las tribunas y deja la cancha al aire
+    if (m.techo === 'completo') {
+      techoElems.push(<path key="t" d={anilloSE(R(d3 + extraFach), R(dtecho + extraFach), f)} fillRule="evenodd" fill={`url(#${id}techo)`} stroke="rgba(255,255,255,0.5)" />, <g key="v">{vigasDe(R(d3 + extraFach), R(dtecho + extraFach), 48)}</g>);
+    } else if (m.techo === 'visera') {
+      // una visera fina que sobresale sobre la última bandeja
+      techoElems.push(<path key="vis" d={anilloSE(R(d3 - 10), R(d3 + extraFach + 4), f)} fillRule="evenodd" fill={`url(#${id}techo)`} stroke="rgba(255,255,255,0.7)" strokeWidth={1.2} />);
+    } else if (m.techo === 'burbujas') {
+      // cubierta de almohadillas en los colores del club
+      techoElems.push(
+        <g key="burb" opacity={seleccion ? 0.5 : 0.92}>
+          <path d={anilloSE(R(d3 + extraFach), R(dtecho + extraFach), f)} fillRule="evenodd" fill={`url(#${id}burb)`} stroke="rgba(255,255,255,0.7)" strokeWidth={1.2} />
+        </g>,
+      );
+    } else if (m.techo === 'malla') {
+      // cubre las tribunas y deja la cancha al aire
       const inner = R(10);
       const outer = R(dtecho);
-      const rayos = Array.from({ length: 40 }, (_, i) => {
-        const g = i * 9;
-        const [xa, ya] = se(g, inner.rx, inner.ry, f);
-        const [xb, yb] = se(g, outer.rx, outer.ry, f);
-        return <line key={i} x1={xa} y1={ya} x2={xb} y2={yb} stroke="rgba(255,255,255,0.5)" strokeWidth={1} />;
-      });
+      const rayos = vigasDe(inner, outer, 40);
       techoElems.push(
         <g key="malla" opacity={seleccion ? 0.5 : 1}>
           <path d={anilloSE(inner, outer, f)} fillRule="evenodd" fill={`url(#${id}malla)`} stroke="rgba(255,255,255,0.7)" strokeWidth={1.4} />
@@ -364,26 +553,38 @@ export function VistaEstadio({ club, modelo, colores = {}, seleccion = null, anc
           <path d={dPoli(poli(inner.rx, inner.ry, f))} fill="none" stroke="#ffffff" strokeWidth={2.4} opacity={0.85} />
         </g>,
       );
-    } else if (cfg.techo !== 'ninguno') {
-      const zona = cfg.techo === 'lados' ? ['Arr', 'Aba'] : ['Arr'];
-      zona.forEach((z) => techoElems.push(<path key={`t${z}`} d={anilloSE(R(d3 + extraFach), R(dtecho + extraFach), f)} fillRule="evenodd" fill={`url(#${id}techo)`} stroke="rgba(255,255,255,0.45)" clipPath={`url(#${id}c${z})`} />));
+    } else if (m.techo === 'lados') {
+      ['Arr', 'Aba'].forEach((z) => techoElems.push(<path key={`t${z}`} d={anilloSE(R(d3 + extraFach), R(dtecho + extraFach), f)} fillRule="evenodd" fill={`url(#${id}techo)`} stroke="rgba(255,255,255,0.45)" clipPath={`url(#${id}c${z})`} />));
     }
-    const nLuces = cfg.luces;
-    const luces: ReactElement[] =
-      nLuces >= 12
-        ? Array.from({ length: nLuces }, (_, i) => {
-            const rr = R(dtecho + extraFach + 8);
-            const [x, y] = se((i * 360) / nLuces + 360 / nLuces / 2, rr.rx, rr.ry, f);
-            return <circle key={i} cx={x} cy={y} r={2.2} fill="#fff4b0" stroke="#6b7280" strokeWidth={0.6} />;
-          })
-        : nLuces > 0
-          ? Array.from({ length: nLuces }, (_, i) => {
-              const g = nLuces === 4 ? 45 + i * 90 : 22.5 + i * 45;
-              const rr = R(dtecho + extraFach + 6);
-              const [x, y] = se(g, rr.rx, rr.ry, f);
-              return torreLuz(x, y, `t${i}`);
-            })
-          : [];
+    const comp = composicionLuces(m);
+    const luces: ReactElement[] = [];
+    // las luces no se ponen delante de la entrada principal (ángulo 90°)
+    const chocaEntrada = (g: number) => Math.abs((((g - 90) % 360) + 540) % 360 - 180) < 13;
+    if (comp.anillo) {
+      luces.push(
+        <g key="aro">
+          <path d={dPoli(poli(R(dtecho + extraFach + 4).rx, R(dtecho + extraFach + 4).ry, f))} fill="none" stroke="rgba(255,244,176,0.35)" strokeWidth={6} />
+          <path d={dPoli(poli(R(dtecho + extraFach + 4).rx, R(dtecho + extraFach + 4).ry, f))} fill="none" stroke="#fff4b0" strokeWidth={2} />
+        </g>,
+      );
+    }
+    if (comp.puntos) {
+      const rr = R(dtecho + extraFach + 8);
+      for (let i = 0; i < 24; i++) {
+        if (chocaEntrada((i * 360) / 24 + 360 / 24 / 2)) continue;
+        const [x, y] = se((i * 360) / 24 + 360 / 24 / 2, rr.rx, rr.ry, f);
+        luces.push(<circle key={`p${i}`} cx={x} cy={y} r={2.2} fill="#fff4b0" stroke="#6b7280" strokeWidth={0.6} />);
+      }
+    }
+    if (comp.torres) {
+      const rr = R(dtecho + extraFach + 6);
+      for (let i = 0; i < comp.torres; i++) {
+        const gT = comp.torres === 4 ? 45 + i * 90 : i * 45;
+        if (chocaEntrada(gT)) continue;
+        const [x, y] = se(gT, rr.rx, rr.ry, f);
+        luces.push(torreLuz(x, y, `t${i}`));
+      }
+    }
     pie = [<g key="tr" filter={`url(#${id}sh)`}>{elementos}{techoElems}</g>, <g key="luces">{luces}</g>];
   }
 
@@ -467,10 +668,11 @@ export function VistaEstadio({ club, modelo, colores = {}, seleccion = null, anc
   }
 
   // el anillo de palcos de los tazones sin anillo completo se recorta a la parte alta
-  const anchoRecorte = cfg?.anchoPalcos || 200;
+  const anchoRecorte = cfg?.anchoPalcos ?? 200;
   const recorte = (
     <defs>
       <clipPath id={`${id}palcoAr`}><rect x={CX - anchoRecorte / 2} y={0} width={anchoRecorte} height={CY} /></clipPath>
+      <clipPath id={`${id}palcoAb`}><rect x={CX - anchoRecorte / 2} y={CY} width={anchoRecorte} height={CY} /></clipPath>
       <pattern id={`${id}malla`} width="8" height="8" patternUnits="userSpaceOnUse">
         <rect width="8" height="8" fill="rgba(226,232,240,0.2)" />
         <path d="M0 0 L8 8 M8 0 L0 8" stroke="rgba(255,255,255,0.45)" strokeWidth="0.7" />
@@ -478,7 +680,7 @@ export function VistaEstadio({ club, modelo, colores = {}, seleccion = null, anc
     </defs>
   );
 
-  const zoom = modelo === 'potrero' ? 1.28 : modelo === 'barrio' ? 1.2 : modelo === 'pista' ? 1.12 : modelo === 'principal' ? 1.0 : 1;
+  const zoom = (modelo === 'potrero' ? 1.28 : modelo === 'barrio' ? 1.2 : modelo === 'pista' ? 1.12 : modelo === 'principal' ? 1.0 : 1) * escalaTazon;
   const desvio = modelo === 'potrero' ? 8 : modelo === 'barrio' ? 4 : modelo === 'principal' ? 14 : 0;
 
   return (

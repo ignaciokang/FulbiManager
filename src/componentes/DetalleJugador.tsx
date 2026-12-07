@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react';
+import { useRef, type MouseEvent, type ReactNode } from 'react';
 import { statsDe, type Jugador, type NombreStat } from '../../engine/tipos';
-import { BADGES, bonusBadges, buscarBadge, type Badge } from '../../engine/badges';
-import { buscarPuestoVal } from '../../engine/valoracion';
+import { BADGES, NIVELES_BADGE, bonusBadges, claveBadge, idDeBadge, leerBadge, type BadgeJugador } from '../../engine/badges';
+import { COLOR_NIVEL, IconoBadge } from './IconoBadge';
+import { buscarPuestoVal, PESO_PRIMARIA, PESO_PRINCIPAL, PESO_RESTO, PESO_SECUNDARIA } from '../../engine/valoracion';
 import type { RolMezcla } from '../../engine/valoracion';
 import { colorForma, colorValor } from '../utilidades';
 import { CaraJugador } from './CaraJugador';
@@ -37,6 +38,10 @@ export const STATS: { clave: NombreStat; nombre: string }[] = [
   { clave: 'aura', nombre: 'Aura' },
 ];
 
+// Orden de las stats de campo en el detalle: columna izquierda (físicas, mentales y defensivas) y derecha (con la pelota y juego aéreo)
+export const COL_IZQ: NombreStat[] = ['velocidad', 'resistencia', 'fuerza', 'agilidad', 'garra', 'inteligencia', 'posicionamiento', 'anticipacion', 'marcaje', 'barrida'];
+export const COL_DER: NombreStat[] = ['remate', 'tiroLargo', 'gambeta', 'control', 'paseCorto', 'paseLargo', 'cabezazo', 'salto', 'tecnica', 'aura'];
+
 // Pie hábil, pierna inhábil (0-5 estrellas) y altura del jugador
 export function DatosFisicos({ jugador }: { jugador: Jugador }) {
   const est = jugador.piernaInhabil ?? 3;
@@ -54,6 +59,7 @@ export function DatosFisicos({ jugador }: { jugador: Jugador }) {
 interface Props {
   jugador: Jugador;
   onBadges?: (ids: string[]) => void; // si está, se pueden agregar y quitar badges (para probar)
+  onStat?: (clave: NombreStat, valor: number) => void; // si está, aparecen flechas para subir o bajar cada stat y ver cuánto cambia la valoración (para probar)
   colorCamiseta: string;
   forma: number;
   valor: number; // valoración en el puesto donde juega
@@ -63,12 +69,31 @@ interface Props {
   children?: ReactNode; // instrucciones del puesto (roles, flechas, conocimiento)
 }
 
-export function DetalleJugador({ jugador, onBadges, colorCamiseta, forma, valor, nombreRol, roles, acciones, children }: Props) {
+export function DetalleJugador({ jugador, onBadges, onStat, colorCamiseta, forma, valor, nombreRol, roles, acciones, children }: Props) {
+  // Foto de las stats y la valoración al abrir al jugador, para mostrar cuánto cambió al tocar las flechas
+  const inicio = useRef<{ id: string; stats: Partial<Record<NombreStat, number>>; valor: number }>({ id: '', stats: {}, valor: 0 });
+  if (inicio.current.id !== jugador.id) {
+    inicio.current = { id: jugador.id, stats: Object.fromEntries(statsDe(jugador.posicion).map((k) => [k, jugador[k]])), valor };
+  }
+  const difValor = valor - inicio.current.valor;
+  const cambiar = (clave: NombreStat, paso: number, ev?: MouseEvent) => {
+    const salto = ev?.shiftKey ? 5 : 1;
+    onStat?.(clave, Math.max(1, Math.min(99, jugador[clave] + paso * salto)));
+  };
+  const restablecer = () => {
+    for (const [k, v] of Object.entries(inicio.current.stats)) if (jugador[k as NombreStat] !== v) onStat?.(k as NombreStat, v as number);
+  };
+  // Stats a mostrar en dos columnas: los jugadores de campo con el orden fijo; el arquero, en el orden de siempre partido a la mitad
+  const esCampo = jugador.posicion !== 'POR';
+  const listaStats = esCampo
+    ? [...COL_IZQ, ...COL_DER].map((k) => STATS.find((s) => s.clave === k)).filter((s): s is (typeof STATS)[number] => !!s)
+    : STATS.filter((s) => statsDe(jugador.posicion).includes(s.clave));
+  const filasStats = esCampo ? COL_IZQ.length : Math.ceil(listaStats.length / 2);
   // Las stats que más importan en el rol principal se marcan
   const principal = buscarPuestoVal(roles[0].id);
   const bonus = bonusBadges(jugador);
-  const misBadges = (jugador.badges ?? []).map((id) => buscarBadge(id)).filter((b): b is Badge => !!b);
-  const disponibles = BADGES.filter((b) => !(jugador.badges ?? []).includes(b.id));
+  const misBadges = (jugador.badges ?? []).map((c) => leerBadge(c)).filter((b): b is BadgeJugador => !!b);
+  const disponibles = BADGES.filter((b) => !misBadges.some((m) => m.badge.id === b.id));
   return (
     <div className="detalle">
       {acciones && <div className="detalle-acciones">{acciones}</div>}
@@ -85,6 +110,9 @@ export function DetalleJugador({ jugador, onBadges, colorCamiseta, forma, valor,
               <small>Valoración</small>
               <b className="detalle-valor" style={{ color: colorValor(valor) }}>
                 {valor}
+                {onStat && difValor !== 0 && (
+                  <small style={{ color: difValor > 0 ? '#3ddc84' : '#ff6b6b', marginLeft: 6, fontSize: 14 }}>({difValor > 0 ? '+' : ''}{difValor})</small>
+                )}
               </b>
             </div>
             <div>
@@ -98,33 +126,55 @@ export function DetalleJugador({ jugador, onBadges, colorCamiseta, forma, valor,
       </div>
 
       <DatosFisicos jugador={jugador} />
-      <div className="detalle-stats">
-        {STATS.filter((s) => statsDe(jugador.posicion).includes(s.clave)).map((s) => {
+      <div className="detalle-stats" style={{ gridTemplateColumns: '1fr 1fr', gridTemplateRows: `repeat(${filasStats}, auto)`, gridAutoFlow: 'column' }}>
+        {listaStats.map((s) => {
           const base = jugador[s.clave];
           const plus = bonus[s.clave] ?? 0;
           const v = base + plus;
-          const marca = principal.primarias.includes(s.clave) ? 'primaria' : principal.secundarias.includes(s.clave) ? 'secundaria' : '';
+          const marca = principal.principales.includes(s.clave) ? 'principal' : principal.primarias.includes(s.clave) ? 'primaria' : principal.secundarias.includes(s.clave) ? 'secundaria' : '';
+          const peso = marca === 'principal' ? PESO_PRINCIPAL : marca === 'primaria' ? PESO_PRIMARIA : marca === 'secundaria' ? PESO_SECUNDARIA : PESO_RESTO;
+          const dif = jugador[s.clave] - (inicio.current.stats[s.clave] ?? jugador[s.clave]);
           return (
-            <div key={s.clave} className={`stat-fila ${marca}`} title={marca ? `Stat ${marca} para ${principal.nombre}` : undefined}>
+            <div key={s.clave} className={`stat-fila ${marca} ${onStat ? 'stat-fila-edit' : ''}`} title={`Peso en la valoración de ${principal.nombre}: x${peso}${marca ? ` (${marca})` : ''}`}>
               <span className="stat-nombre">{s.nombre}</span>
               <div className="stat-barra">
                 <div style={{ width: `${Math.min(100, v)}%`, background: colorValor(Math.min(99, v)) }} />
               </div>
               <b style={{ color: colorValor(Math.min(99, v)) }}>
+                {onStat && (
+                  <button type="button" className="stat-flecha" aria-label={`Bajar ${s.nombre}`} title="Bajar 1 (Shift: 5)" onClick={(ev) => cambiar(s.clave, -1, ev)}>
+                    ◀
+                  </button>
+                )}
                 {v}
                 {plus !== 0 && <small style={{ color: plus > 0 ? '#3ddc84' : '#ff6b6b', marginLeft: 4 }}>({plus > 0 ? '+' : ''}{plus})</small>}
+                {onStat && (
+                  <button type="button" className="stat-flecha" aria-label={`Subir ${s.nombre}`} title="Subir 1 (Shift: 5)" onClick={(ev) => cambiar(s.clave, 1, ev)}>
+                    ▶
+                  </button>
+                )}
+                {onStat && dif !== 0 && <small style={{ color: dif > 0 ? '#3ddc84' : '#ff6b6b', marginLeft: 4 }}>{dif > 0 ? '+' : ''}{dif}</small>}
               </b>
             </div>
           );
         })}
       </div>
+      {onStat && (
+        <div style={{ margin: '6px 0' }}>
+          <button type="button" onClick={restablecer} disabled={difValor === 0 && Object.entries(inicio.current.stats).every(([k, v]) => jugador[k as NombreStat] === v)}>
+            Restablecer stats
+          </button>
+          <span className="ayuda" style={{ marginLeft: 8 }}>Las flechas suben o bajan 1 (con Shift, 5) y la valoración se recalcula.</span>
+        </div>
+      )}
       {(misBadges.length > 0 || onBadges) && (
         <div className="detalle-badges" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, margin: '8px 0' }}>
-          {misBadges.map((b) => (
-            <span key={b.id} title={`${b.descripcion} ${Object.entries(b.mods).map(([k, x]) => `${k} ${x > 0 ? '+' : ''}${x}`).join(', ')}`} style={{ border: '1px solid currentColor', borderRadius: 12, padding: '2px 8px', fontSize: 12 }}>
-              🏅 {b.nombre}
+          {misBadges.map(({ badge, nivel, mods }) => (
+            <span key={badge.id} title={`${badge.descripcion} (${nivel}) ${Object.entries(mods).map(([k, x]) => `${k} ${x > 0 ? '+' : ''}${x}`).join(', ')}`} style={{ border: `1px solid ${COLOR_NIVEL[nivel]}`, color: COLOR_NIVEL[nivel], borderRadius: 12, padding: '2px 8px 2px 4px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              <IconoBadge id={badge.id} nivel={nivel} />
+              {badge.nombre}
               {onBadges && (
-                <button type="button" aria-label={`Quitar ${b.nombre}`} onClick={() => onBadges((jugador.badges ?? []).filter((x) => x !== b.id))} style={{ marginLeft: 4, background: 'none', border: 'none', cursor: 'pointer', color: 'inherit' }}>×</button>
+                <button type="button" aria-label={`Quitar ${badge.nombre}`} onClick={() => onBadges((jugador.badges ?? []).filter((x) => idDeBadge(x) !== badge.id))} style={{ marginLeft: 4, background: 'none', border: 'none', cursor: 'pointer', color: 'inherit' }}>×</button>
               )}
             </span>
           ))}
@@ -132,15 +182,19 @@ export function DetalleJugador({ jugador, onBadges, colorCamiseta, forma, valor,
             <select value="" onChange={(e) => e.target.value && onBadges([...(jugador.badges ?? []), e.target.value])} aria-label="Agregar badge">
               <option value="">+ Agregar badge…</option>
               {disponibles.map((b) => (
-                <option key={b.id} value={b.id}>{b.nombre}</option>
+                <optgroup key={b.id} label={b.nombre}>
+                  {NIVELES_BADGE.filter((n) => b.niveles[n]).map((n) => (
+                    <option key={n} value={claveBadge(b.id, n)}>{b.nombre} · {n}</option>
+                  ))}
+                </optgroup>
               ))}
             </select>
           )}
         </div>
       )}
       <p className="ayuda">
-        Las stats resaltadas son las que más pesan en el rol principal ({principal.nombre}): más fuertes las primarias,
-        suaves las secundarias.
+        Las stats resaltadas son las que más pesan en el rol principal ({principal.nombre}): más fuertes las principales (las 2 que definen al puesto),
+        después las primarias y suaves las secundarias.
       </p>
       {children}
     </div>

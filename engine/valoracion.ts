@@ -6,6 +6,7 @@ import { aplicarBadges, TOPE_STAT } from './badges';
 export type Linea = 'def' | 'med' | 'ata';
 
 // Peso de cada grupo de stats al calcular la valoración de un jugador en un puesto.
+export const PESO_PRINCIPAL = 10; // las 2 stats que definen al puesto
 export const PESO_PRIMARIA = 3;
 export const PESO_SECUNDARIA = 1.5;
 export const PESO_RESTO = 0.25; // las que "no suman mucho" casi no cuentan
@@ -16,7 +17,8 @@ export interface PuestoVal {
   corto: string;
   zona: Posicion; // zona natural del puesto
   lineas: Partial<Record<Linea, number>>; // cuánto de su aporte va a cada línea (suma 1)
-  primarias: NombreStat[]; // 4
+  principales: NombreStat[]; // 2: definen al puesto (peso PESO_PRINCIPAL)
+  primarias: NombreStat[]; // el resto de las importantes
   secundarias: NombreStat[]; // 6
   // el resto de las stats pesa PESO_RESTO
 }
@@ -28,7 +30,8 @@ export const PUESTOS_VAL: PuestoVal[] = [
     zona: 'POR',
     lineas: {},
     nombre: 'Arquero',
-    primarias: ['reflejos', 'atajada', 'corteCentros', 'posicionamiento'],
+    principales: ['reflejos', 'atajada'], // las 2 stats que definen al puesto
+    primarias: ['corteCentros', 'posicionamiento'],
     secundarias: ['achique', 'salto', 'anticipacion', 'agilidad', 'juegoConPies', 'atajapenales', 'comando', 'inteligencia', 'garra'],
   },
   {
@@ -37,8 +40,9 @@ export const PUESTOS_VAL: PuestoVal[] = [
     zona: 'DEF',
     lineas: { def: 0.85, med: 0.15 },
     nombre: 'Lateral izquierdo/Lateral derecho',
-    primarias: ['barrida', 'marcaje', 'velocidad', 'agilidad', 'resistencia', 'paseLargo'],
-    secundarias: ['garra', 'inteligencia', 'tecnica', 'control', 'anticipacion', 'posicionamiento', 'gambeta', 'paseCorto'],
+    principales: ['barrida', 'resistencia'], // las 2 stats que definen al puesto
+    primarias: ['marcaje', 'velocidad', 'garra', 'paseLargo', 'anticipacion'],
+    secundarias: ['agilidad', 'inteligencia', 'tecnica', 'control', 'posicionamiento', 'gambeta', 'paseCorto'],
   },
   {
     id: 'carrilero',
@@ -46,8 +50,9 @@ export const PUESTOS_VAL: PuestoVal[] = [
     zona: 'DEF',
     lineas: { def: 0.6, med: 0.3, ata: 0.1 },
     nombre: 'Carrilero izquierdo/Carrilero derecho',
-    primarias: ['velocidad', 'resistencia', 'agilidad', 'paseLargo', 'gambeta', 'tecnica'],
-    secundarias: ['control', 'paseCorto', 'inteligencia', 'barrida', 'marcaje', 'garra', 'posicionamiento', 'anticipacion'],
+    principales: ['resistencia', 'velocidad'], // las 2 stats que definen al puesto
+    primarias: ['agilidad', 'paseLargo', 'gambeta', 'tecnica', 'control'],
+    secundarias: ['paseCorto', 'inteligencia', 'barrida', 'marcaje', 'garra', 'posicionamiento', 'anticipacion'],
   },
   {
     id: 'central',
@@ -55,8 +60,9 @@ export const PUESTOS_VAL: PuestoVal[] = [
     zona: 'DEF',
     lineas: { def: 1 },
     nombre: 'Defensor central',
-    primarias: ['anticipacion', 'posicionamiento', 'barrida', 'marcaje', 'fuerza', 'cabezazo'],
-    secundarias: ['velocidad', 'agilidad', 'garra', 'inteligencia', 'resistencia', 'paseCorto', 'paseLargo', 'salto'],
+    principales: ['marcaje', 'barrida'], // las 2 stats que definen al puesto
+    primarias: ['anticipacion', 'posicionamiento', 'fuerza', 'cabezazo', 'salto'],
+    secundarias: ['velocidad', 'agilidad', 'garra', 'inteligencia', 'resistencia', 'paseCorto', 'paseLargo'],
   },
   {
     id: 'libero',
@@ -64,8 +70,9 @@ export const PUESTOS_VAL: PuestoVal[] = [
     zona: 'DEF',
     lineas: { def: 1 },
     nombre: 'Líbero',
-    primarias: ['anticipacion', 'posicionamiento', 'barrida', 'inteligencia', 'velocidad', 'marcaje'],
-    secundarias: ['garra', 'fuerza', 'agilidad', 'paseCorto', 'paseLargo', 'resistencia', 'cabezazo', 'salto'],
+    principales: ['anticipacion', 'marcaje'], // las 2 stats que definen al puesto
+    primarias: ['posicionamiento', 'barrida', 'inteligencia', 'velocidad', 'paseLargo'],
+    secundarias: ['garra', 'fuerza', 'agilidad', 'paseCorto', 'resistencia', 'cabezazo', 'salto'],
   },
   {
     id: 'contencion',
@@ -73,8 +80,9 @@ export const PUESTOS_VAL: PuestoVal[] = [
     zona: 'MED',
     lineas: { def: 0.35, med: 0.65 },
     nombre: 'Mediocampista defensivo',
-    primarias: ['anticipacion', 'posicionamiento', 'paseCorto', 'inteligencia', 'resistencia'],
-    secundarias: ['barrida', 'marcaje', 'garra', 'tecnica', 'control', 'fuerza', 'paseLargo', 'velocidad', 'agilidad'],
+    principales: ['marcaje', 'posicionamiento'], // las 2 stats que definen al puesto
+    primarias: ['anticipacion', 'paseCorto', 'inteligencia', 'resistencia', 'barrida'],
+    secundarias: ['garra', 'tecnica', 'control', 'fuerza', 'paseLargo', 'velocidad', 'agilidad'],
   },
   {
     id: 'mediocentro',
@@ -82,8 +90,9 @@ export const PUESTOS_VAL: PuestoVal[] = [
     zona: 'MED',
     lineas: { med: 1 },
     nombre: 'Mediocampista',
-    primarias: ['paseCorto', 'inteligencia', 'tecnica', 'control', 'resistencia'],
-    secundarias: ['paseLargo', 'anticipacion', 'posicionamiento', 'gambeta', 'velocidad', 'agilidad', 'garra', 'remate', 'tiroLargo'],
+    principales: ['inteligencia', 'paseCorto'], // las 2 stats que definen al puesto
+    primarias: ['tecnica', 'control', 'resistencia', 'paseLargo', 'posicionamiento'],
+    secundarias: ['anticipacion', 'gambeta', 'velocidad', 'agilidad', 'garra', 'remate', 'tiroLargo'],
   },
   {
     id: 'volanteBanda',
@@ -91,8 +100,9 @@ export const PUESTOS_VAL: PuestoVal[] = [
     zona: 'MED',
     lineas: { med: 0.8, ata: 0.2 },
     nombre: 'Mediocampista izquierdo/Mediocampista derecho',
-    primarias: ['velocidad', 'agilidad', 'resistencia', 'gambeta', 'paseLargo'],
-    secundarias: ['tecnica', 'control', 'paseCorto', 'inteligencia', 'remate', 'tiroLargo', 'anticipacion', 'posicionamiento', 'fuerza'],
+    principales: ['control', 'velocidad'], // las 2 stats que definen al puesto
+    primarias: ['garra', 'resistencia', 'gambeta', 'paseLargo', 'tecnica'],
+    secundarias: ['agilidad', 'paseCorto', 'inteligencia', 'remate', 'tiroLargo', 'posicionamiento', 'fuerza'],
   },
   {
     id: 'enganche',
@@ -100,8 +110,9 @@ export const PUESTOS_VAL: PuestoVal[] = [
     zona: 'MED',
     lineas: { med: 0.55, ata: 0.45 },
     nombre: 'Mediocampista ofensivo',
-    primarias: ['tecnica', 'control', 'gambeta', 'paseCorto', 'remate', 'tiroLargo'],
-    secundarias: ['inteligencia', 'velocidad', 'agilidad', 'paseLargo', 'resistencia', 'garra', 'anticipacion', 'posicionamiento'],
+    principales: ['gambeta', 'tiroLargo'], // las 2 stats que definen al puesto
+    primarias: ['tecnica', 'control', 'paseCorto', 'remate', 'inteligencia'],
+    secundarias: ['velocidad', 'agilidad', 'paseLargo', 'resistencia', 'garra', 'anticipacion', 'posicionamiento'],
   },
   {
     id: 'extremo',
@@ -109,7 +120,8 @@ export const PUESTOS_VAL: PuestoVal[] = [
     zona: 'DEL',
     lineas: { ata: 0.8, med: 0.2 },
     nombre: 'Extremo izquierdo/Extremo derecho',
-    primarias: ['velocidad', 'agilidad', 'gambeta', 'tecnica', 'control', 'remate', 'tiroLargo'],
+    principales: ['velocidad', 'gambeta'], // las 2 stats que definen al puesto
+    primarias: ['agilidad', 'tecnica', 'control', 'remate', 'tiroLargo'],
     secundarias: ['paseCorto', 'paseLargo', 'resistencia', 'inteligencia', 'anticipacion', 'posicionamiento', 'fuerza'],
   },
   {
@@ -118,8 +130,9 @@ export const PUESTOS_VAL: PuestoVal[] = [
     zona: 'DEL',
     lineas: { ata: 0.6, med: 0.4 },
     nombre: 'Media punta',
-    primarias: ['tecnica', 'control', 'paseCorto', 'inteligencia', 'gambeta', 'remate'],
-    secundarias: ['paseLargo', 'tiroLargo', 'velocidad', 'agilidad', 'anticipacion', 'posicionamiento', 'resistencia'],
+    principales: ['gambeta', 'control'], // las 2 stats que definen al puesto
+    primarias: ['tecnica', 'paseCorto', 'inteligencia', 'remate', 'tiroLargo'],
+    secundarias: ['paseLargo', 'velocidad', 'agilidad', 'anticipacion', 'posicionamiento', 'resistencia', 'garra'],
   },
   {
     id: 'delanteroCentro',
@@ -127,8 +140,9 @@ export const PUESTOS_VAL: PuestoVal[] = [
     zona: 'DEL',
     lineas: { ata: 1 },
     nombre: 'Delantero centro',
-    primarias: ['remate', 'tiroLargo', 'cabezazo', 'fuerza', 'anticipacion', 'posicionamiento'],
-    secundarias: ['velocidad', 'agilidad', 'gambeta', 'tecnica', 'control', 'inteligencia', 'garra', 'resistencia', 'salto'],
+    principales: ['remate', 'cabezazo'], // las 2 stats que definen al puesto
+    primarias: ['tiroLargo', 'fuerza', 'anticipacion', 'posicionamiento', 'velocidad'],
+    secundarias: ['agilidad', 'gambeta', 'tecnica', 'control', 'inteligencia', 'garra', 'salto'],
   },
 ];
 
@@ -218,7 +232,7 @@ export function valoracion(jug: Pick<Jugador, NombreStat> & { badges?: string[] 
   let pesos = 0;
   for (const s of statsDe(puesto.zona)) {
     if (s === 'aura') continue; // el aura es independiente del puesto (como la forma): no entra en la valoración
-    const w = puesto.primarias.includes(s) ? PESO_PRIMARIA : puesto.secundarias.includes(s) ? PESO_SECUNDARIA : PESO_RESTO;
+    const w = puesto.principales.includes(s) ? PESO_PRINCIPAL : puesto.primarias.includes(s) ? PESO_PRIMARIA : puesto.secundarias.includes(s) ? PESO_SECUNDARIA : PESO_RESTO;
     suma += j[s] * w;
     pesos += w;
   }

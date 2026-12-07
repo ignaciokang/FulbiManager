@@ -2,11 +2,11 @@ import { crearRng } from '../rng';
 import { ALTURA_REF, ALTURA_REF_ARQUERO, NOMBRES_STATS, PIERNA_INHABIL_DEF, type Equipo, type Jugador } from '../tipos';
 import type { Slot } from '../../src/formaciones';
 import { pesosLinea } from '../roles';
-import { factorPuesto, ladoDeCol } from '../conocimiento';
+import { PENALIZACION_MAX, factorPuesto, ladoDeCol } from '../conocimiento';
 import { puestoValDe } from '../valoracion';
 import { perfilDe, type Perfil } from './perfil';
 import { aEquipo, aMundo, baseDeSlot } from './anclas';
-import { aplicarBadges } from '../badges';
+import { aplicarBadges, tieneBadge } from '../badges';
 import { capacidades, esSprint, moverHacia } from './fisica';
 import { instruccionesDe, type Instrucciones } from './estilos';
 import { avanzarPelota, iniciarReinicio } from './pelota';
@@ -41,7 +41,6 @@ function comprimir(j: Jugador, factor = 1): Jugador {
 function carrilPieDe(j: Jugador, v: number, lado: 'I' | 'C' | 'D'): number {
   if (j.posicion === 'POR') return 0;
   const badges = j.badges ?? [];
-  if (badges.includes('ambasBandas')) return 0;
   let lugar = lado === 'I' ? -1 : lado === 'D' ? 1 : 0; // v chico = izquierda
   let peso = 1;
   if (lugar === 0 && j.posicion === 'DEF') {
@@ -51,7 +50,7 @@ function carrilPieDe(j: Jugador, v: number, lado: 'I' | 'C' | 'D'): number {
   if (lugar === 0) return 0;
   const natural = (j.pieHabil ?? 'D') === 'I' ? -1 : 1;
   const base = lugar === natural ? 1 : -1;
-  return peso * (badges.includes('piernaCambiada') ? -base : base);
+  return peso * (tieneBadge(badges, 'piernaCambiada') ? -base : base);
 }
 
 function crearJugSim(entrada: EntradaEquipo, eq: 0 | 1, idx: number): JugSim {
@@ -84,7 +83,7 @@ function crearJugSim(entrada: EntradaEquipo, eq: 0 | 1, idx: number): JugSim {
     tPaso: -99,
     libU: 0,
     libV: 0,
-    conoc: j.puesto ? Math.max(0, Math.min(1, (fPuesto - 0.8) / 0.2)) : 1,
+    conoc: j.puesto ? Math.max(0, Math.min(1, (fPuesto - (1 - PENALIZACION_MAX)) / PENALIZACION_MAX)) : 1,
     rol: pesosLinea(j.posicion, roles, j.flechas ?? []),
     flechas: j.flechas ?? [],
     baseU: base.u,

@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
-import { bonusBadges, buscarBadge, type Badge } from '../../engine/badges';
+import { usePrimeraPose } from '../animarPose';
+import { bonusBadges, leerBadge, type BadgeJugador } from '../../engine/badges';
+import { COLOR_NIVEL, IconoBadge } from './IconoBadge';
 import { conocimientoEn } from '../../engine/conocimiento';
 import { statsDe, type Jugador, type Posicion } from '../../engine/tipos';
 import { mejoresPuestos } from '../../engine/valoracion';
@@ -9,7 +11,8 @@ import { CaraJugador } from './CaraJugador';
 import { CuerpoJugador, guantesDeSemilla } from './CuerpoJugador';
 import { botinDeSemilla } from './Botines';
 import { tatuajesDeSemilla } from './Tatuajes';
-import { DatosFisicos, STATS } from './DetalleJugador';
+import { RadarJugador } from './RadarJugador';
+import { COL_DER, COL_IZQ, DatosFisicos, STATS } from './DetalleJugador';
 import { PastillaPos } from './Visuales';
 
 // Puestos donde se puede jugar, con la sigla que usa el juego
@@ -19,7 +22,9 @@ const PUESTOS: { id: string; sigla: string }[] = [
   { id: 'DEF-C', sigla: 'DFC' },
   { id: 'DEF-D', sigla: 'DFD' },
   { id: 'MED-I', sigla: 'MI' },
+  { id: 'MED-CD', sigla: 'MCD' },
   { id: 'MED-C', sigla: 'MC' },
+  { id: 'MED-CO', sigla: 'MCO' },
   { id: 'MED-D', sigla: 'MD' },
   { id: 'DEL-I', sigla: 'EI' },
   { id: 'DEL-C', sigla: 'DC' },
@@ -133,10 +138,15 @@ export function PantallaPlantilla({ plantel, colorCamiseta, camiseta, camisetaAr
 }
 
 export function DetalleStats({ j, forma, camiseta, escudo }: { j: Jugador; forma: number; camiseta: ConfigCamiseta; escudo: ConfigEscudo }) {
+  const { ref: refMuneco, angulos } = usePrimeraPose(j.id);
   const bonus = bonusBadges(j);
-  const misBadges = (j.badges ?? []).map((id) => buscarBadge(id)).filter((b): b is Badge => !!b);
-  const lista = STATS.filter((s) => statsDe(j.posicion).includes(s.clave));
-  const mitad = Math.ceil(lista.length / 2);
+  const misBadges = (j.badges ?? []).map((c) => leerBadge(c)).filter((b): b is BadgeJugador => !!b);
+  // Mismo orden que en Tácticas: los de campo con columnas fijas; el arquero, su lista partida a la mitad
+  const esCampo = j.posicion !== 'POR';
+  const lista = esCampo
+    ? [...COL_IZQ, ...COL_DER].map((k) => STATS.find((s) => s.clave === k)).filter((s): s is (typeof STATS)[number] => !!s)
+    : STATS.filter((s) => statsDe(j.posicion).includes(s.clave));
+  const mitad = esCampo ? COL_IZQ.length : Math.ceil(lista.length / 2);
   const fila = (s: (typeof STATS)[number]) => {
     const plus = bonus[s.clave] ?? 0;
     const v = j[s.clave] + plus;
@@ -155,20 +165,26 @@ export function DetalleStats({ j, forma, camiseta, escudo }: { j: Jugador; forma
   };
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, padding: '4px 14px 14px', alignItems: 'flex-start' }}>
-      <div style={{ flex: '0 0 auto' }}>
-        <CuerpoJugador seed={j.caraSeed ?? 0} camiseta={{ ...camiseta, mangaLarga: !!j.mangaLarga }} botin={j.botin ?? botinDeSemilla(j.caraSeed ?? 0)} tatuajes={j.tatuajes ?? tatuajesDeSemilla(j.caraSeed ?? 0)} mediasLargas={j.mediasLargas ?? true} guantes={j.posicion === 'POR' ? j.guantes ?? guantesDeSemilla(j.caraSeed ?? 0) : undefined} escudo={escudo} nombre={j.nombre} dorsal={j.dorsal} alto={300} />
+      <div ref={refMuneco} style={{ flex: '0 0 auto' }}>
+        <CuerpoJugador seed={j.caraSeed ?? 0} camiseta={{ ...camiseta, mangaLarga: !!j.mangaLarga }} botin={j.botin ?? botinDeSemilla(j.caraSeed ?? 0)} tatuajes={j.tatuajes ?? tatuajesDeSemilla(j.caraSeed ?? 0)} mediasLargas={j.mediasLargas ?? true} guantes={j.posicion === 'POR' ? j.guantes ?? guantesDeSemilla(j.caraSeed ?? 0) : undefined} escudo={escudo} nombre={j.nombre} dorsal={j.dorsal} alto={300} angulos={angulos} />
       </div>
       <div style={{ flex: '1 1 420px', minWidth: 0 }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 18px', alignItems: 'center' }}>
           <DatosFisicos jugador={j} />
           <span style={{ fontSize: 12, color: 'var(--suave)' }}>Forma: <b style={{ color: colorForma(forma) }}>{Math.round(forma)}</b></span>
-          {misBadges.map((b) => (
-            <span key={b.id} title={b.descripcion} style={{ border: '1px solid currentColor', borderRadius: 12, padding: '2px 8px', fontSize: 12 }}>🏅 {b.nombre}</span>
+          {misBadges.map(({ badge, nivel, mods }) => (
+            <span key={badge.id} title={`${badge.descripcion} (${nivel}) ${Object.entries(mods).map(([k, x]) => `${k} ${x > 0 ? '+' : ''}${x}`).join(', ')}`} style={{ border: `1px solid ${COLOR_NIVEL[nivel]}`, color: COLOR_NIVEL[nivel], borderRadius: 12, padding: '2px 8px 2px 4px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              <IconoBadge id={badge.id} nivel={nivel} />
+              {badge.nombre}
+            </span>
           ))}
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '4px 28px' }}>
-          <div style={{ display: 'grid', gap: 4, alignContent: 'start' }}>{lista.slice(0, mitad).map(fila)}</div>
-          <div style={{ display: 'grid', gap: 4, alignContent: 'start' }}>{lista.slice(mitad).map(fila)}</div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 22px', alignItems: 'flex-start' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 230px)', gap: '4px 18px', flex: '0 0 auto' }}>
+            <div style={{ display: 'grid', gap: 4, alignContent: 'start' }}>{lista.slice(0, mitad).map(fila)}</div>
+            <div style={{ display: 'grid', gap: 4, alignContent: 'start' }}>{lista.slice(mitad).map(fila)}</div>
+          </div>
+          <RadarJugador valor={(k) => Math.min(120, j[k] + (bonus[k] ?? 0))} arquero={!esCampo} />
         </div>
       </div>
     </div>

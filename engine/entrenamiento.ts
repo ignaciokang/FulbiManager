@@ -23,7 +23,7 @@ export const CONFIG_ENTRENADOR: Record<NivelEntrenador, { nombre: string; planes
   profesional: { nombre: 'Profesional', planes: 4, potencia: 52, prob4: 0 },
   elite: { nombre: 'Élite', planes: 4, potencia: 60, prob4: 0.3 },
 };
-export const FACTOR_GLOBAL = 2; // multiplica todos los puntos de entrenamiento (perilla única para calibrar el ritmo)
+export const FACTOR_GLOBAL = 2.6; // multiplica todos los puntos de entrenamiento (perilla única para calibrar el ritmo)
 export const FACTOR_FOCO = 0.6; // el foco individual da el 60 % de los puntos de un plan básico
 export const RECUPERACION_DIA = 8; // forma física que se recupera por día
 export const ANCHO_SCOUT: Record<number, number> = { 0: 12, 1: 8, 2: 5, 3: 3 }; // mitad del rango visible

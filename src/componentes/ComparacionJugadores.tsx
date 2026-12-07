@@ -1,6 +1,7 @@
+import { MapaConocimiento } from './MapaConocimiento';
 import { useState } from 'react';
 import type { ReactElement } from 'react';
-import { LADOS, ZONAS_CAMPO, conocimientoEn, factorPuesto, puestoId } from '../../engine/conocimiento';
+import { conocimientoEn, factorPuesto } from '../../engine/conocimiento';
 import { aplicarBadges } from '../../engine/badges';
 import { statsDe, type Jugador, type NombreStat } from '../../engine/tipos';
 import { PUESTOS_VAL, mejoresPuestos, valoracion, valoracionMezcla } from '../../engine/valoracion';
@@ -40,8 +41,6 @@ const STATS: { clave: NombreStat; nombre: string }[] = [
   { clave: 'aura', nombre: 'Aura' },
 ];
 
-const NOMBRE_LADO = { I: 'Izq.', C: 'Centro', D: 'Der.' } as const;
-const NOMBRE_ZONA = { DEL: 'Ataque', MED: 'Medio', DEF: 'Defensa' } as const;
 
 interface Props {
   a: Jugador;
@@ -64,6 +63,7 @@ function Dif({ d }: { d: number }) {
 
 export function ComparacionJugadores({ a, b, colorCamiseta, formaA, formaB, roles, nombreRol, puesto, onVolver, onOtro }: Props) {
   const [pagina, setPagina] = useState(0);
+  const [paginaMapa, setPaginaMapa] = useState<0 | 1>(0); // página del mapa de puestos (conocimiento / valoración), igual para los dos jugadores
 
   const valA = valoracionMezcla(a, roles);
   const valB = valoracionMezcla(b, roles);
@@ -166,28 +166,7 @@ export function ComparacionJugadores({ a, b, colorCamiseta, formaA, formaB, role
                 <b>{j.nombre}</b>: {Math.round(conocimientoEn(j, puesto))}% en este puesto · rinde al{' '}
                 {Math.round(factorPuesto({ ...j, puesto } as Jugador) * 100)}%
               </div>
-              <div className="conocimiento-mapa">
-                {ZONAS_CAMPO.slice()
-                  .reverse()
-                  .map((z) =>
-                    LADOS.map((l) => {
-                      const id = puestoId(z, l);
-                      const v = Math.round(conocimientoEn(j, id));
-                      return (
-                        <div
-                          key={id}
-                          className={`conocimiento-celda ${id === puesto ? 'conocimiento-actual' : ''}`}
-                          style={{ color: colorForma(v) }}
-                        >
-                          <small>
-                            {NOMBRE_ZONA[z]} {NOMBRE_LADO[l]}
-                          </small>
-                          {v}%
-                        </div>
-                      );
-                    }),
-                  )}
-              </div>
+              <MapaConocimiento jugador={j} puesto={puesto} ancho={170} pagina={paginaMapa} onPagina={setPaginaMapa} />
             </div>
           ))}
         </div>

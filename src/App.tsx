@@ -33,11 +33,15 @@ import { AnalisisTactica } from './componentes/AnalisisTactica';
 import { barrasAExtra } from '../engine/espacial/barras';
 import type { EntradaEquipo } from '../engine/espacial/mundo';
 import type { ClavePateador } from '../engine/espacial/tipos';
+import { PantallaCuerpos } from './componentes/PantallaCuerpos';
 import { PantallaPlantilla } from './componentes/PantallaPlantilla';
 import { PantallaEditarJugador } from './componentes/PantallaEditarJugador';
 import { PantallaParada, PantallaCapitanes, PARADA_VACIA, PATEADORES, ordenCabeceadores, type Capitanes, type PelotaParadaGuardada } from './componentes/PantallaParada';
 import { DetalleJugador } from './componentes/DetalleJugador';
 import { autoAlinear } from './utilidades';
+import { PantallaEntrenamiento } from './componentes/PantallaEntrenamiento';
+import { PantallaBadges } from './componentes/PantallaBadges';
+import { crearEstado as crearEstadoEntrenamiento, statsRedondeadas, type EstadoEntrenamiento } from '../engine/entrenamiento';
 
 const PantallaCaras = lazy(() => import('./componentes/PantallaCaras'));
 const PantallaMotor = lazy(() => import('./componentes/PantallaMotor'));
@@ -73,6 +77,7 @@ export default function App() {
   const [plantel, setPlantel] = useState<Jugador[]>(() => generarPlantel('Mi equipo', 60, 1234));
   // Cada postura es una táctica completa e independiente: formación, alineación, roles/barras de cada jugador, estilo y barras de equipo.
   // La estándar siempre existe; la ofensiva y la defensiva se arman a pedido (null = todavía no creadas).
+  const [entrenamiento, setEntrenamiento] = useState<EstadoEntrenamiento>(() => crearEstadoEntrenamiento(generarPlantel('Mi equipo', 60, 1234)));
   const [tacticas, setTacticas] = useState<Record<Postura, TacticaGuardada | null>>(() => {
     const celdas0 = celdasDeFormacion('4-4-2');
     return {
@@ -105,9 +110,9 @@ export default function App() {
   const slots = useMemo(() => slotsDeCeldas(celdas), [celdas]);
   const presetActual = useMemo(() => presetDeCeldas(celdas), [celdas]);
   const formacion = presetActual ?? etiquetaDeCeldas(celdas);
-  // Puesto de cada casillero: zona + lado (ej. 'MED-I'); el arquero es 'POR'
+  // Puesto de cada casillero: zona + lado (ej. 'MED-I'); en el medio central también cuenta la fila (MCD / MC / MCO); el arquero es 'POR'
   const puestos = useMemo(
-    () => slots.map((s, i) => (i === 0 ? 'POR' : puestoId(s.posicion, ladoDeCol(celdas[i].col)))),
+    () => slots.map((s, i) => (i === 0 ? 'POR' : puestoId(s.posicion, ladoDeCol(celdas[i].col), celdas[i].fila))),
     [slots, celdas],
   );
   const mapa = useMemo(
@@ -173,6 +178,7 @@ export default function App() {
     const nuevo = generarPlantel('Mi equipo', nivelMio, nuevaSemilla);
     setSemillaPlantel(nuevaSemilla);
     setPlantel(nuevo);
+    setEntrenamiento(crearEstadoEntrenamiento(nuevo, nuevaSemilla));
     setTacticas((prev) => {
       const r = { ...prev };
       for (const k of ['estandar', 'ofensiva', 'defensiva'] as const) {
@@ -260,6 +266,18 @@ export default function App() {
     setModoPanel('normal');
   }
 
+  // Después de pasar día(s): se guardan en el plantel las stats (redondeadas), la edad y la forma de cada jugador
+  function aplicarEntrenamiento(nuevo: EstadoEntrenamiento) {
+    setEntrenamiento(nuevo);
+    setPlantel((prev) =>
+      prev.map((j) => {
+        const e = nuevo.jugadores[j.id];
+        return e ? ({ ...j, ...statsRedondeadas(e), edad: e.edad } as Jugador) : j;
+      }),
+    );
+    setFormas((prev) => ({ ...prev, ...Object.fromEntries(Object.values(nuevo.jugadores).map((e) => [e.id, Math.round(e.forma)])) }));
+  }
+
   function cambiarForma(id: string, valor: number) {
     setFormas((prev) => ({ ...prev, [id]: valor }));
   }
@@ -270,7 +288,7 @@ export default function App() {
     const sl = slotsDeCeldas(t.celdas);
     const jugadores = t.alineacion.map((id, i) => {
       const base = mapa[id as string];
-      const puesto = i === 0 ? 'POR' : puestoId(sl[i].posicion, ladoDeCol(t.celdas[i].col));
+      const puesto = i === 0 ? 'POR' : puestoId(sl[i].posicion, ladoDeCol(t.celdas[i].col), t.celdas[i].fila);
       const roles = i === 0 ? [] : rolesEfectivos(t.ajustes[i], puestoValDe(sl[i].posicion, ladoDeCol(t.celdas[i].col)).id);
       // El jugador rinde según el puesto que ocupa, con sus propias stats.
       return {
@@ -336,7 +354,7 @@ export default function App() {
     <div className="app">
       <Sidebar seccion={seccion} onCambiar={setSeccion} />
       <div className="contenido">
-        <BarraSuperior club={club} seccion={seccion === 'club' ? 'Club' : seccion === 'estadio' ? 'Estadio' : seccion === 'plantilla' ? 'Plantilla' : seccion === 'editar' ? 'Editar jugador' : seccion === 'parada' ? 'Pelota parada' : seccion === 'capitanes' ? 'Capitanía' : seccion === 'caras' ? 'Caras (prueba)' : seccion === 'motor' ? 'Partido' : 'Tácticas'} />
+        <BarraSuperior club={club} seccion={seccion === 'club' ? 'Club' : seccion === 'estadio' ? 'Estadio' : seccion === 'plantilla' ? 'Plantilla' : seccion === 'editar' ? 'Editar jugador' : seccion === 'parada' ? 'Pelota parada' : seccion === 'capitanes' ? 'Capitanía' : seccion === 'caras' ? 'Caras (prueba)' : seccion === 'cuerpos' ? 'Cuerpos (prueba)' : seccion === 'entrenamiento' ? 'Entrenamiento' : seccion === 'badges' ? 'Badges' : seccion === 'motor' ? 'Partido' : 'Tácticas'} />
         {seccion === 'club' ? (
           <PantallaClub club={club} onCambiar={actualizarClub} />
         ) : seccion === 'estadio' ? (
@@ -365,6 +383,21 @@ export default function App() {
           )
         ) : seccion === 'capitanes' ? (
           <PantallaCapitanes plantel={plantel} valor={capitanes} onCambio={setCapitanes} />
+        ) : seccion === 'entrenamiento' ? (
+          <PantallaEntrenamiento
+            plantel={plantel}
+            estado={entrenamiento}
+            onEstado={setEntrenamiento}
+            onPasar={aplicarEntrenamiento}
+            onReiniciar={() => {
+              setEntrenamiento(crearEstadoEntrenamiento(plantel, semillaPlantel + 7));
+              setFormas({});
+            }}
+          />
+        ) : seccion === 'badges' ? (
+          <PantallaBadges />
+        ) : seccion === 'cuerpos' ? (
+          <PantallaCuerpos club={club} />
         ) : seccion === 'caras' ? (
           <Suspense fallback={<p className="ayuda" style={{ padding: '16px 24px' }}>Cargando...</p>}>
             <PantallaCaras club={club} />

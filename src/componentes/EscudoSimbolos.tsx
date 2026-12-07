@@ -42,6 +42,14 @@ function estrellaBrujula(): string {
   return pts.join(' ');
 }
 
+function estrellaN(puntas: number, R: number, r: number): string {
+  return Array.from({ length: puntas * 2 }, (_, i) => {
+    const rr = i % 2 === 0 ? R : r;
+    const a = rad(-90 + (i * 180) / puntas);
+    return `${(rr * Math.cos(a)).toFixed(2)},${(rr * Math.sin(a)).toFixed(2)}`;
+  }).join(' ');
+}
+
 export function SimboloNuevo({ simbolo }: { simbolo: SimboloEscudo }): ReactElement | null {
   switch (simbolo) {
     case 'aguila':
@@ -63,40 +71,30 @@ export function SimboloNuevo({ simbolo }: { simbolo: SimboloEscudo }): ReactElem
     case 'leon':
       return (
         <g>
-          {Array.from({ length: 14 }, (_, i) => (
-            <circle key={i} cx={15.5 * Math.cos(rad(i * (360 / 14)))} cy={15.5 * Math.sin(rad(i * (360 / 14)))} r={6.6} />
-          ))}
-          <circle r="16" />
-          <path d="M-9 -9 Q0 -13 9 -9 L10 3 Q8 12 0 17 Q-8 12 -10 3 Z" fill={SOMBRA} />
-          <path d="M-6 -3 L-2 -1.6 L-6 -0.5 Z M6 -3 L2 -1.6 L6 -0.5 Z" fill={OSC} stroke={OSC} strokeWidth="1.2" />
-          <path d="M-3 5 H3 L0 9 Z" fill={OSC} />
-          <path d="M0 9 V12 M-4.5 13 Q0 15.5 4.5 13" fill="none" stroke={OSC} strokeWidth="1.3" strokeLinecap="round" />
+          <polygon points="0,-23 4.6,-17.5 10.9,-20.2 12.5,-13.4 19.3,-12.7 18,-5.6 23,-0.5 18.2,4.5 21,10.8 14.4,12.6 13.4,19.6 6.7,17.8 2.6,23 -2.6,23 -6.7,17.8 -13.4,19.6 -14.4,12.6 -21,10.8 -18.2,4.5 -23,-0.5 -18,-5.6 -19.3,-12.7 -12.5,-13.4 -10.9,-20.2 -4.6,-17.5" />
+          <path fill="rgba(0,0,0,0.65)" d="M0 -13 C8 -13 12 -7 11.5 2 C11 10 6 16 0 17 C-6 16 -11 10 -11.5 2 C-12 -7 -8 -13 0 -13 Z" />
+          <path d="M-8 -3 L-3 -2 L-4 1.5 Z M8 -3 L3 -2 L4 1.5 Z M-3 8 H3 L0 12 Z" />
+          <path d="M0 3 V8 M0 12 Q-4 15 -7 12 M0 12 Q4 15 7 12" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
         </g>
       );
     case 'toro':
       return (
         <g>
-          {[1, -1].map((m) => (
-            <g key={m} transform={`scale(${m} 1)`}>
-              <path d="M-7 -8 C-13 -7 -20 -11 -22 -21 C-17 -17 -12 -16 -6 -15 Z" />
-              <path d="M-9 -5 L-19 -2 L-10 1.5 Z" />
-            </g>
-          ))}
-          <path d="M-8 -12 Q0 -15 8 -12 L9.5 2 Q8 14 3.4 19 Q0 21.5 -3.4 19 Q-8 14 -9.5 2 Z" />
-          <path d="M-6 -4.4 L-2.6 -3.4 L-6 -2.4 Z M6 -4.4 L2.6 -3.4 L6 -2.4 Z" fill={OSC} stroke={OSC} strokeWidth="1.1" />
-          <ellipse cx="-2.6" cy="14" rx="1.3" ry="2" fill={OSC} />
-          <ellipse cx="2.6" cy="14" rx="1.3" ry="2" fill={OSC} />
-          <path d="M-4 -12 Q0 -8 4 -12" fill="none" stroke={SOMBRA} strokeWidth="1.6" />
+          <path d="M-8.5 -10 H8.5 L12 3 L6.5 20 H-6.5 L-12 3 Z" />
+          <path d="M9 -8 C18 -7 23 -12 22.5 -23 C19 -15 14 -14 8 -15 Z" />
+          <path d="M-9 -8 C-18 -7 -23 -12 -22.5 -23 C-19 -15 -14 -14 -8 -15 Z" />
+          <path d="M11 -4 L19 -2 L12 2 Z M-11 -4 L-19 -2 L-12 2 Z" />
+          <path fill="rgba(0,0,0,0.62)" d="M-8 -3 L-3 -1 L-4 2.5 Z M8 -3 L3 -1 L4 2.5 Z M-7 12 H7 L6 19 H-6 Z" />
+          <circle cx="-2.6" cy="15" r="1.2" />
+          <circle cx="2.6" cy="15" r="1.2" />
         </g>
       );
     case 'lobo':
       return (
         <g>
-          <path d="M-15 -22 L-6 -10 Q0 -12 6 -10 L15 -22 L17 -3 Q15 5 8 14 L0 21 L-8 14 Q-15 5 -17 -3 Z" />
-          <path d="M-13 -16 L-8.5 -9 L-6.5 -11 Z M13 -16 L8.5 -9 L6.5 -11 Z" fill={SOMBRA} />
-          <path d="M-12 -3 L-4 -2.5 L-6 1 Z M12 -3 L4 -2.5 L6 1 Z" fill={OSC} />
-          <path d="M-4.5 12 H4.5 L0 18 Z" fill={OSC} />
-          <path d="M0 5 V12" stroke={SOMBRA} strokeWidth="1.5" />
+          <path d="M0 -9 L5 -12 L12 -25 L17.5 -9 L23 -3 L17 5 L21.5 14 L10 12 L6 20 L0 23.5 Z" />
+          <path d="M0 -9 L-5 -12 L-12 -25 L-17.5 -9 L-23 -3 L-17 5 L-21.5 14 L-10 12 L-6 20 L0 23.5 Z" />
+          <path fill="rgba(0,0,0,0.62)" d="M4 -1 L13 -5.5 L10.5 1.5 Z M-4 -1 L-13 -5.5 L-10.5 1.5 Z M-3.4 17 H3.4 L0 22 Z M0 -9 L2.2 2 L0 9 L-2.2 2 Z" />
         </g>
       );
     case 'buho':
@@ -115,11 +113,8 @@ export function SimboloNuevo({ simbolo }: { simbolo: SimboloEscudo }): ReactElem
     case 'tiburon':
       return (
         <g>
-          <path d="M-23 3 C-15 -6 -5 -9 3 -9 L8 -21 C10 -13 12 -9 17 -8 C20 -6 22 -3 24 -9 L21 3 L24 14 C20 9 15 10 11 9 C5 14 -6 14 -12 11 C-18 9 -21 7 -23 3 Z" />
-          <circle cx="-15" cy="1" r="1.7" fill={OSC} />
-          <path d="M-9 2 L-9 7 M-6 2 L-6 7 M-3 2 L-3 7" stroke={SOMBRA} strokeWidth="1.3" fill="none" />
-          <path d="M-22 4.6 Q-16 8 -11 6.4" stroke={OSC} strokeWidth="1.2" fill="none" />
-          <path d="M2 10 L-3 19 L9 11 Z" />
+          <path d="M-18 14 C-8 12 2 4 5 -22 C9 -6 15 6 21 14 Z" />
+          <path d="M-23 19 q5.7 -5 11.5 0 t11.5 0 t11.5 0 t11.5 0" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
         </g>
       );
     case 'caballo':
@@ -285,6 +280,91 @@ export function SimboloNuevo({ simbolo }: { simbolo: SimboloEscudo }): ReactElem
           {[-12, 0, 12].map((y) => <path key={y} d={`M-22 ${y} q5.5 -8 11 0 t11 0 t11 0 t11 0`} />)}
         </g>
       );
+    case 'estrella8':
+      return <polygon points={estrellaN(8, 23, 10)} />;
+    case 'estrellaAnillo':
+      return (
+        <g>
+          <circle r="20.5" fill="none" stroke="currentColor" strokeWidth="3" />
+          <polygon points={estrellaN(5, 14, 5.6)} />
+        </g>
+      );
+    case 'aspa':
+      return <path transform="rotate(45) scale(0.82)" d="M-6 -22 H6 V-6 H22 V6 H6 V22 H-6 V6 H-22 V-6 H-6 Z" />;
+    case 'cruzPatada':
+      return <path d="M-9 -22 H9 L4 -4 L22 -9 V9 L4 4 L9 22 H-9 L-4 4 L-22 9 V-9 L-4 -4 Z" />;
+    case 'solRadiante':
+      return (
+        <g>
+          <polygon points={estrellaN(12, 23, 13)} />
+          <circle r="6.5" fill="none" stroke={OSC} strokeWidth="1.8" />
+        </g>
+      );
+    case 'laurel':
+      return (
+        <g>
+          {[1, -1].map((m) => (
+            <g key={m} transform={`scale(${m} 1)`}>
+              <path d="M-3 21 A19 19 0 0 1 -17 -10" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+              {[104, 130, 156, 182, 208, 234].map((g) => {
+                const a = rad(g);
+                return (
+                  <ellipse key={g} cx={(18 * Math.cos(a)).toFixed(2)} cy={(18 * Math.sin(a)).toFixed(2)} rx="6.2" ry="2.7" transform={`rotate(${g + 60} ${(18 * Math.cos(a)).toFixed(2)} ${(18 * Math.sin(a)).toFixed(2)})`} />
+                );
+              })}
+            </g>
+          ))}
+        </g>
+      );
+    case 'hachas':
+      return (
+        <g>
+          {[1, -1].map((m) => (
+            <g key={m} transform={`scale(${m} 1) rotate(32) scale(0.98)`}>
+              <path d="M-1.9 -21 H1.9 V23 H-1.9 Z" />
+              <path d="M1.9 -21 C15 -23 19 -12 16.5 -3 C11 -8 6 -8 1.9 -8 Z" />
+            </g>
+          ))}
+        </g>
+      );
+    case 'antorcha':
+      return (
+        <g>
+          <path d="M-3 6 H3 L2 23 H-2 Z" />
+          <path d="M-9 -4 H9 L4.5 6 H-4.5 Z" />
+          <path d="M0 -24 C8 -16 10 -11 8.5 -6.5 H-8.5 C-10 -12 -4 -15 0 -24 Z" />
+          <path d="M0 -14 C3.5 -10.5 4 -8.5 3.6 -6.5 H-3.6 C-4 -9 -2 -11 0 -14 Z" fill={SOMBRA} />
+        </g>
+      );
+    case 'espada':
+      return (
+        <g>
+          <path d="M0 -25 L4 -18 V5 H-4 V-18 Z" />
+          <path d="M-12 5 H12 V9 H-12 Z" />
+          <path d="M-2.2 9 H2.2 V19 H-2.2 Z" />
+          <circle cy="21.5" r="2.8" />
+          <path d="M0 -17 V3" stroke={SOMBRA} strokeWidth="1.2" fill="none" />
+        </g>
+      );
+    case 'lanza':
+      return (
+        <g>
+          <path d="M-1.5 -6 H1.5 V25 H-1.5 Z" />
+          <path d="M0 -26 L6.5 -11 L0 -6 L-6.5 -11 Z" />
+          <path d="M-5 -2 H5 L3 2 H-3 Z" />
+          <path d="M0 -22 V-9" stroke={SOMBRA} strokeWidth="1.2" fill="none" />
+        </g>
+      );
+    case 'circulo':
+      return <circle r="21" />;
+    case 'semicirculo':
+      return <path d="M-22 11 A22 22 0 0 1 22 11 Z" />;
+    case 'cuadrado':
+      return <rect x="-19" y="-19" width="38" height="38" />;
+    case 'rombo':
+      return <path d="M0 -23 L17 0 L0 23 L-17 0 Z" />;
+    case 'triangulo':
+      return <path d="M0 -21 L22 17 H-22 Z" />;
     case 'cruz':
       return <path d="M-6 -22 H6 V-6 H22 V6 H6 V22 H-6 V6 H-22 V-6 H-6 Z" />;
     default:

@@ -1,6 +1,8 @@
 import { useId, type ReactElement } from 'react';
-import type { ConfigEscudo, FormaEscudo, PatronEscudo, SimboloEscudo } from '../club';
+import { ICONOS } from './EscudoIconos';
+import { FUENTES_TEXTO, type ConfigEscudo, type FormaEscudo, type PatronEscudo, type SimboloEscudo, type TextoEscudo } from '../club';
 import { Adorno, AJUSTE_ADORNO } from './EscudoAdornos';
+import { ZonasDibujo } from './escudoZonas';
 import { CapaDiseno } from './EscudoCapas';
 import { SimboloNuevo } from './EscudoSimbolos';
 
@@ -27,6 +29,13 @@ export const FORMAS: Record<FormaEscudo, string> = {
   cumbre: 'M8 16 Q29 16 50 4 Q71 16 92 16 V62 C92 90 66 108 50 114 C34 108 8 90 8 62 Z',
   marco: 'M10 8 H90 V84 Q90 110 50 114 Q10 110 10 84 Z',
   ingles: 'M10 8 H90 Q97 54 80 84 Q66 104 50 114 Q34 104 20 84 Q3 54 10 8 Z',
+  placa: 'M8 8 Q18 8 26 15 Q36 6 50 6 Q64 6 74 15 Q82 8 92 8 C98 40 96 66 84 84 Q74 98 62 106 Q56 112 50 116 Q44 112 38 106 Q26 98 16 84 C4 66 2 40 8 8 Z',
+  pancitas: 'M7 6 Q28 32 50 6 Q72 32 93 6 C99 50 92 96 50 116 C8 96 1 50 7 6 Z',
+  boca: 'M31 6 Q50 22 69 6 L92 24 V42 C92 76 72 102 50 116 C28 102 8 76 8 42 V24 Z',
+  river: 'M12 8 H88 V50 C88 74 70 96 50 116 C30 96 12 74 12 50 Z',
+  corazon: 'M50 112 C20 90 6 66 6 42 C6 22 20 10 34 10 C42 10 48 14 50 20 C52 14 58 10 66 10 C80 10 94 22 94 42 C94 66 80 90 50 112 Z',
+  concavo: 'M10 8 H90 Q82 40 90 70 Q90 100 50 114 Q10 100 10 70 Q18 40 10 8 Z',
+  chaflan: 'M18 8 H82 L92 20 V62 C92 90 68 108 50 114 C32 108 8 90 8 62 V20 Z',
   almenado: 'M8 8 H30 V17 H70 V8 H92 V70 C92 92 68 108 50 114 C32 108 8 92 8 70 Z',
 };
 
@@ -198,7 +207,10 @@ function patronPiezas(patron: PatronEscudo, color: string, forma: string): React
 const ESTRELLA = '0,-20 4.7,-6.5 19,-6.2 7.6,2.5 11.8,16.2 0,8 -11.8,16.2 -7.6,2.5 -19,-6.2 -4.7,-6.5';
 
 // Los símbolos se dibujan centrados en (0,0), dentro de unos ±22. Usan `currentColor` para el trazo.
-export function Simbolo({ simbolo, inicial, siglas }: { simbolo: SimboloEscudo; inicial: string; siglas: string }) {
+export function Simbolo({ simbolo, inicial, siglas, trazo = 0 }: { simbolo: SimboloEscudo; inicial: string; siglas: string; trazo?: number }) {
+  const icono = ICONOS[simbolo];
+  // el ícono está en un lienzo de 512: el grosor del trazo se compensa por la escala
+  if (icono) return <path transform="translate(-23.5 -23.5) scale(0.092)" d={icono} strokeWidth={trazo / 0.092} />;
   switch (simbolo) {
     case 'inicial':
       return (
@@ -293,11 +305,9 @@ export function Simbolo({ simbolo, inicial, siglas }: { simbolo: SimboloEscudo; 
       return <path d="M0 -23 C6 -13 17 -9 17 3 C17 13 9 21 0 21 C-9 21 -17 13 -17 3 C-17 -3 -13 -7 -9 -11 C-8 -5 -4 -5 -3 -9 C-3 -15 -2 -19 0 -23 Z" />;
     case 'felino':
       return (
-        <g transform="scale(1.55) translate(-18 -9)">
-          <path d="M9 9 Q15 5 23 7 Q26 8 27 10 Q22 12.5 16 12.5 Q11 12.5 9 9 Z" />
-          <ellipse cx="29" cy="7.8" rx="4" ry="3.2" />
-          <path d="M26.8 5.6 L27.2 2.6 L29.4 4.6 Z M30 4.6 L32 2.6 L32.4 5.8 Z" />
-          <path d="M24 11 L31 14 M21.5 11.5 L27.5 15 M11 10 L5 13 M13.5 11.5 L8.5 14.8 M9.5 8.5 Q4 7 3 2" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" />
+        <g>
+          <path d="M0 -12 L6 -13 L11 -23 L18 -9 L22 2 L16 15 L7 20 L0 23 L-7 20 L-16 15 L-22 2 L-18 -9 L-11 -23 L-6 -13 Z" />
+          <path fill="rgba(0,0,0,0.62)" d="M4 -2 L14 -6 L12 1 Z M-4 -2 L-14 -6 L-12 1 Z M-3.4 13 H3.4 L0 18 Z" />
         </g>
       );
     case 'espadas':
@@ -341,23 +351,63 @@ export function siglasDe(escudo: ConfigEscudo, nombre: string): string {
   return nombre.replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ]/g, '').slice(0, 3).toUpperCase() || '?';
 }
 
+// Una cadena de texto del escudo: recta o curva (sobre un arco), con trazo, fuente y espaciado.
+function TextoLibre({ t, idPrefijo }: { t: TextoEscudo; idPrefijo: string }) {
+  const contenido = t.mayusculas ? t.texto.toUpperCase() : t.texto;
+  if (!contenido.trim()) return null;
+  const familia = FUENTES_TEXTO.find((f) => f.valor === t.fuente)?.familia ?? FUENTES_TEXTO[0].familia;
+  const comun = {
+    fill: t.color,
+    stroke: t.trazo > 0 ? t.colorTrazo ?? '#000000' : 'none',
+    strokeWidth: t.trazo,
+    paintOrder: 'stroke' as const,
+    strokeLinejoin: 'round' as const,
+    fontFamily: familia,
+    fontWeight: t.peso,
+    fontSize: t.tam,
+    letterSpacing: t.espaciado,
+    textAnchor: 'middle' as const,
+    xmlSpace: 'preserve' as const, // respeta los espacios que escribió el usuario
+    style: { whiteSpace: 'pre' as const },
+  };
+  const curva = Math.max(-100, Math.min(100, t.curva));
+  const transform = `translate(${50 + t.x} ${t.y}) rotate(${t.rot})`;
+  if (Math.abs(curva) < 3) {
+    return <text transform={transform} dominantBaseline="central" {...comun}>{contenido}</text>;
+  }
+  // arco de circunferencia: el radio baja a medida que la curva sube (100 = semicírculo)
+  const r = 80 + (100 - Math.abs(curva)) * 6;
+  const sag = r - Math.sqrt(r * r - 80 * 80);
+  const arriba = curva > 0;
+  const d = arriba ? `M-80 ${sag.toFixed(2)} A${r} ${r} 0 0 1 80 ${sag.toFixed(2)}` : `M-80 ${(-sag).toFixed(2)} A${r} ${r} 0 0 0 80 ${(-sag).toFixed(2)}`;
+  const idArco = `${idPrefijo}-arco`;
+  return (
+    <g transform={transform}>
+      <path id={idArco} d={d} fill="none" />
+      <text dominantBaseline="central" {...comun}>
+        <textPath href={`#${idArco}`} xlinkHref={`#${idArco}`} startOffset="50%">{contenido}</textPath>
+      </text>
+    </g>
+  );
+}
+
 // Contenido del escudo (sin el <svg> contenedor), para poder reusarlo dentro de la camiseta.
 export function EscudoContenido({ escudo, inicial, siglas }: { escudo: ConfigEscudo; inicial: string; siglas?: string }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const clip = `clip-escudo-${id}`;
   const forma = FORMAS[escudo.forma] ?? FORMAS.clasico;
   const grosor = escudo.grosorBorde ?? 4;
-  const banda = (escudo.textoBanda ?? '').trim();
-  const estrellas = Math.max(0, Math.min(5, Math.round(escudo.estrellas ?? 0)));
+  const banda: string = ''; // la banda y las estrellas ya no se usan: ahora hay textos libres
+  const estrellas: number = 0;
   const tam = escudo.tamSimbolo ?? 1;
   const base = escudo.posSimbolo === 'alto' ? 42 : escudo.posSimbolo === 'bajo' ? 78 : 60;
   // la banda y las estrellas ocupan lugar: el símbolo se corre para no pisarlas
   const y = base + (estrellas ? 5 : 0) - (banda && escudo.posSimbolo !== 'bajo' ? 12 : 0);
   const efecto = escudo.efecto ?? 'ninguno';
-  const adorno = escudo.adorno ?? 'ninguno';
+  const adorno = 'ninguno' as const; // los adornos alrededor del escudo ya no se usan
   const aj = AJUSTE_ADORNO[adorno];
   const colorAdorno = escudo.colorAdorno ?? escudo.colorSimbolo;
-  const extras = (escudo.extras ?? []).slice(0, 3);
+  const extras = (escudo.extras ?? []).slice(0, 6);
   return (
     <g>
       {adorno !== 'ninguno' && <Adorno tipo={adorno} color={colorAdorno} borde={escudo.colorBorde} texto={(escudo.textoListon ?? '').trim()} colorTexto={escudo.colorTextoBanda ?? '#ffffff'} />}
@@ -374,7 +424,9 @@ export function EscudoContenido({ escudo, inicial, siglas }: { escudo: ConfigEsc
       </defs>
       <path d={forma} fill={escudo.colorPrincipal} />
       <g clipPath={`url(#${clip})`}>
-        {escudo.capas
+        {escudo.zonas && escudo.zonas.length > 0
+          ? <ZonasDibujo escudo={escudo} forma={forma} />
+          : escudo.capas
           ? escudo.capas.map((c, i) => <CapaDiseno key={i} capa={c} forma={forma} />)
           : (
             <>
@@ -413,6 +465,7 @@ export function EscudoContenido({ escudo, inicial, siglas }: { escudo: ConfigEsc
           strokeLinejoin="round"
         />
       )}
+      <g clipPath={`url(#${clip})`}>
       {estrellas > 0 && (
         <g fill={escudo.colorSimbolo}>
           {Array.from({ length: estrellas }, (_, i) => (
@@ -429,22 +482,27 @@ export function EscudoContenido({ escudo, inicial, siglas }: { escudo: ConfigEsc
         paintOrder="stroke"
         strokeLinejoin="round"
       >
-        <Simbolo simbolo={escudo.simbolo} inicial={inicial} siglas={siglas ?? inicial} />
+        <Simbolo simbolo={escudo.simbolo} inicial={inicial} siglas={siglas ?? inicial} trazo={escudo.contornoSimbolo ? 3 : 0} />
       </g>
-      {extras.map((x, i) => (
-        <g
-          key={i}
-          transform={`translate(${50 + x.x} ${x.y}) rotate(${x.rot}) scale(${x.tam})`}
-          fill={x.color}
-          color={x.color}
-          stroke={escudo.contornoSimbolo ? escudo.colorBorde : 'none'}
-          strokeWidth={escudo.contornoSimbolo ? 3 : 0}
-          paintOrder="stroke"
-          strokeLinejoin="round"
-        >
-          <Simbolo simbolo={x.simbolo} inicial={inicial} siglas={siglas ?? inicial} />
-        </g>
-      ))}
+      {extras.map((x, i) => {
+        const trazo = x.trazo ?? (escudo.contornoSimbolo ? 3 : 0);
+        return (
+          <g
+            key={i}
+            transform={`translate(${50 + x.x} ${x.y}) rotate(${x.rot}) scale(${x.tam * (x.espejoH ? -1 : 1)} ${x.tam * (x.espejoV ? -1 : 1)})`}
+            fill={x.color}
+            color={x.color}
+            stroke={trazo > 0 ? x.colorTrazo ?? escudo.colorBorde : 'none'}
+            strokeWidth={trazo}
+            paintOrder="stroke"
+            strokeLinejoin="round"
+          >
+            <Simbolo simbolo={x.simbolo} inicial={inicial} siglas={siglas ?? inicial} trazo={trazo} />
+          </g>
+        );
+      })}
+      {(escudo.textos ?? []).slice(0, 8).map((t, i) => <TextoLibre key={i} t={t} idPrefijo={`${clip}-t${i}`} />)}
+      </g>
       </g>
     </g>
   );
