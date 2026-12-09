@@ -22,7 +22,7 @@ export const FORMAS: Record<FormaEscudo, string> = {
   ovalo: 'M50 6 C80 6 94 32 94 60 C94 90 76 114 50 114 C24 114 6 90 6 60 C6 32 20 6 50 6 Z',
   gota: 'M50 4 C50 4 90 44 90 74 C90 98 72 114 50 114 C28 114 10 98 10 74 C10 44 50 4 50 4 Z',
   octogono: 'M30 6 H70 L94 30 V84 L70 114 H30 L6 84 V30 Z',
-  iberico: 'M8 10 H92 V76 C92 98 70 110 50 114 C30 110 8 98 8 76 Z',
+  iberico: 'M31 6 Q50 22 69 6 L92 24 Q84 48 91 72 Q91 100 50 114 Q9 100 9 72 Q16 48 8 24 Z',
   biselado: 'M22 8 H78 L92 22 V98 L78 112 H22 L8 98 V22 Z',
   estandarte: 'M10 8 H90 V114 L50 92 L10 114 Z',
   ojiva: 'M50 4 C70 20 92 36 92 66 C92 92 70 108 50 116 C30 108 8 92 8 66 C8 36 30 20 50 4 Z',
@@ -36,6 +36,7 @@ export const FORMAS: Record<FormaEscudo, string> = {
   corazon: 'M50 112 C20 90 6 66 6 42 C6 22 20 10 34 10 C42 10 48 14 50 20 C52 14 58 10 66 10 C80 10 94 22 94 42 C94 66 80 90 50 112 Z',
   concavo: 'M10 8 H90 Q82 40 90 70 Q90 100 50 114 Q10 100 10 70 Q18 40 10 8 Z',
   chaflan: 'M18 8 H82 L92 20 V62 C92 90 68 108 50 114 C32 108 8 90 8 62 V20 Z',
+  insignia: 'M22 8 H78 Q79 22 92 27 V68 Q92 84 78 94 L50 114 L22 94 Q8 84 8 68 V27 Q21 22 22 8 Z',
   almenado: 'M8 8 H30 V17 H70 V8 H92 V70 C92 92 68 108 50 114 C32 108 8 92 8 70 Z',
 };
 
@@ -403,7 +404,6 @@ export function EscudoContenido({ escudo, inicial, siglas }: { escudo: ConfigEsc
   const base = escudo.posSimbolo === 'alto' ? 42 : escudo.posSimbolo === 'bajo' ? 78 : 60;
   // la banda y las estrellas ocupan lugar: el símbolo se corre para no pisarlas
   const y = base + (estrellas ? 5 : 0) - (banda && escudo.posSimbolo !== 'bajo' ? 12 : 0);
-  const efecto = escudo.efecto ?? 'ninguno';
   const adorno = 'ninguno' as const; // los adornos alrededor del escudo ya no se usan
   const aj = AJUSTE_ADORNO[adorno];
   const colorAdorno = escudo.colorAdorno ?? escudo.colorSimbolo;
@@ -416,11 +416,6 @@ export function EscudoContenido({ escudo, inicial, siglas }: { escudo: ConfigEsc
         <clipPath id={clip}>
           <path d={forma} />
         </clipPath>
-        <linearGradient id={`${clip}-g`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fff" stopOpacity={0.42} />
-          <stop offset="0.5" stopColor="#fff" stopOpacity={0.06} />
-          <stop offset="1" stopColor="#000" stopOpacity={efecto === 'relieve' ? 0.32 : 0} />
-        </linearGradient>
       </defs>
       <path d={forma} fill={escudo.colorPrincipal} />
       <g clipPath={`url(#${clip})`}>
@@ -452,7 +447,6 @@ export function EscudoContenido({ escudo, inicial, siglas }: { escudo: ConfigEsc
             </text>
           </g>
         )}
-        {efecto !== 'ninguno' && <rect x="0" y="0" width="100" height="130" fill={`url(#${clip}-g)`} />}
       </g>
       {grosor > 0 && <path d={forma} fill="none" stroke={escudo.colorBorde} strokeWidth={grosor} strokeLinejoin="round" />}
       {escudo.bordeInterior && (

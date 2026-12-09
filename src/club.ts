@@ -1,6 +1,6 @@
 export type FormaEscudo = 'clasico' | 'moderno' | 'redondeado' | 'cuadrado' | 'hexagono' | 'circular' | 'punta' | 'barroco' | 'arco' | 'pentagono' | 'rombo' | 'ovalo'
   | 'gota' | 'octogono' | 'iberico' | 'biselado' | 'estandarte' | 'ojiva' | 'almenado'
-  | 'cumbre' | 'marco' | 'ingles' | 'boca' | 'river' | 'corazon' | 'concavo' | 'chaflan' | 'placa' | 'pancitas';
+  | 'cumbre' | 'marco' | 'ingles' | 'boca' | 'river' | 'corazon' | 'concavo' | 'chaflan' | 'placa' | 'pancitas' | 'insignia';
 export type PatronEscudo =
   | 'liso' | 'mitades' | 'mitadHoriz' | 'franjas' | 'horizontales' | 'faja' | 'diagonal' | 'diagonales' | 'cruz' | 'aspa'
   | 'cuarteles' | 'chevron' | 'jefe' | 'pila' | 'bordura' | 'rombos' | 'circulos' | 'rayos' | 'olas' | 'puntos'
@@ -132,7 +132,7 @@ export type DisenoCapa =
   | 'cuartos' | 'franjaCentral' | 'franjaDoble' | 'aros' | 'diagonales' | 'bandaDoble'
   | 'v' | 'hombros' | 'degradado' | 'tablero' | 'rombos' | 'mitadInferior'
   | 'mitadDiagonal' | 'cruz' | 'ondas' | 'zigzag' | 'vInv' | 'lunares'
-  | 'cincoFranjas' | 'zigzagAscendente' | 'franjasHombro' | 'puntasSuperiores' | 'rombosLateral' | 'dameroLateral';
+  | 'cincoFranjas' | 'zigzagAscendente' | 'franjasHombro' | 'puntasSuperiores' | 'rombosLateral' | 'dameroLateral' | 'cunasHombro' | 'vAncha' | 'fuego' | 'filigrana' | 'hombrosZigzag' | 'raglanLateral' | 'camuflaje' | 'vTriple' | 'letrasKang' | 'estrella' | 'panelesLaterales';
 export interface CapaCamiseta {
   diseno: DisenoCapa;
   color: string;
@@ -148,11 +148,11 @@ export const coloresDe = (c: CapaCamiseta): string[] =>
   (c.colores?.length ? c.colores : [c.color, c.color2, c.color3]).filter((x): x is string => !!x).slice(0, MAX_COLORES);
 export const capaCon = (diseno: DisenoCapa, colores: string[]): CapaCamiseta => ({ diseno, color: colores[0], colores });
 export type EstiloPantalon = 'liso' | 'franjaLateral' | 'franjaDoble' | 'ribete' | 'tiras' | 'tiraUnica' | 'cinturon' | 'mitades' | 'degradado';
-export type EstiloMedias = 'lisas' | 'franja' | 'doble' | 'aros' | 'tres' | 'tope' | 'mitad' | 'vertical';
-export type DetalleManga = 'lisa' | 'puno' | 'doble' | 'bandas' | 'puntas' | 'lateral' | 'aros' | 'degradado';
-export type EstiloCuello = 'redondo' | 'v' | 'vRelleno' | 'polo' | 'u' | 'ancho' | 'cuadrado' | 'henley' | 'mao' | 'cruzado' | 'cordones' | 'solapas';
+export type EstiloMedias = 'lisas' | 'rombos' | 'franja' | 'doble' | 'aros' | 'tres' | 'tope' | 'mitad' | 'vertical';
+export type DetalleManga = 'lisa' | 'franja' | 'puno' | 'doble' | 'bandas' | 'puntas' | 'lateral' | 'aros' | 'degradado';
+export type EstiloCuello = 'redondo' | 'v' | 'vRelleno' | 'polo' | 'u' | 'ancho' | 'cuadrado' | 'henley' | 'mao' | 'cruzado' | 'cordones' | 'solapas' | 'termica';
 
-export type MarcaCamiseta = 'ninguna' | 'flecha' | 'rafaga' | 'cuna' | 'dardo' | 'ola' | 'brote' | 'orbe' | 'dobleRombo' | 'hoja' | 'mundo' | 'cometa';
+export type MarcaCamiseta = 'ninguna' | 'flecha' | 'rafaga' | 'cuna' | 'dardo' | 'ola' | 'brote' | 'orbe' | 'dobleRombo' | 'hoja' | 'mundo' | 'cometa' | 'rombo' | 'rayito' | 'tridente' | 'dado' | 'corona' | 'infinito';
 // Marcas inventadas (no imitan a ninguna marca real)
 export const MARCAS_CAMISETA: { valor: MarcaCamiseta; etiqueta: string }[] = [
   { valor: 'ninguna', etiqueta: 'Sin marca' },
@@ -162,11 +162,18 @@ export const MARCAS_CAMISETA: { valor: MarcaCamiseta; etiqueta: string }[] = [
   { valor: 'dardo', etiqueta: 'Dardo' },
   { valor: 'ola', etiqueta: 'Ola' },
   { valor: 'brote', etiqueta: 'Brote' },
+  { valor: 'rombo', etiqueta: 'Rombo' },
+  { valor: 'rayito', etiqueta: 'Rayito' },
+  { valor: 'tridente', etiqueta: 'Tridente' },
+  { valor: 'dado', etiqueta: 'Dado' },
+  { valor: 'corona', etiqueta: 'Corona' },
+  { valor: 'infinito', etiqueta: 'Infinito' },
 ];
 
 export interface ConfigCamiseta {
   marca?: MarcaCamiseta; // marca de la ropa: va en el pecho, del lado contrario al escudo (el escudo va del lado derecho)
   colorMarca?: string; // sin esto se elige un color que contraste con el fondo
+  trazoMarca?: string; // color del trazo de la marca; sin esto no lleva trazo
   capas?: CapaCamiseta[]; // el diseño del frente va en una sola capa (con hasta 5 colores)
   coloresDiseno?: string[]; // últimos colores del diseño del frente: se guardan aunque se elija la camiseta lisa
   mangaLarga?: boolean; // no se elige en el club: lo activa cada jugador (flag) y la camiseta se adapta
@@ -204,7 +211,7 @@ export const FORMAS_ESCUDO: { valor: FormaEscudo; etiqueta: string }[] = [
   { valor: 'punta', etiqueta: 'Francés' },
   { valor: 'barroco', etiqueta: 'Barroco' },
   { valor: 'arco', etiqueta: 'Arco' },
-  { valor: 'iberico', etiqueta: 'Ibérico' },
+  { valor: 'iberico', etiqueta: 'Híbrido' },
   { valor: 'cumbre', etiqueta: 'Con cumbre' },
   { valor: 'ingles', etiqueta: 'Inglés' },
   { valor: 'marco', etiqueta: 'Rectangular' },
@@ -216,6 +223,7 @@ export const FORMAS_ESCUDO: { valor: FormaEscudo; etiqueta: string }[] = [
   { valor: 'pancitas', etiqueta: 'Tridente' },
   { valor: 'pentagono', etiqueta: 'Pentágono' },
   { valor: 'octogono', etiqueta: 'Octógono' },
+  { valor: 'insignia', etiqueta: 'Insignia' },
 ];
 
 export const PATRONES_ESCUDO: { valor: PatronEscudo; etiqueta: string }[] = [
@@ -439,31 +447,41 @@ export const DISENOS_CAPA: { valor: DisenoCapa; etiqueta: string }[] = [
   { valor: 'aros', etiqueta: 'Aros finos' },
   { valor: 'faja', etiqueta: 'Faja horizontal' },
   { valor: 'mitades', etiqueta: 'Mitad lateral' },
-  { valor: 'mitadInferior', etiqueta: 'Mitad inferior' },
   { valor: 'cuartos', etiqueta: 'Cuartos' },
   { valor: 'banda', etiqueta: 'Banda diagonal' },
-  { valor: 'diagonales', etiqueta: 'Diagonales finas' },
   { valor: 'v', etiqueta: 'V en el pecho' },
-  { valor: 'hombros', etiqueta: 'Hombros' },
   { valor: 'degradado', etiqueta: 'Degradé' },
   { valor: 'tablero', etiqueta: 'Tablero' },
   { valor: 'mitadDiagonal', etiqueta: 'Mitad diagonal' },
   { valor: 'cruz', etiqueta: 'Cruz' },
   { valor: 'zigzag', etiqueta: 'Zigzag' },
-  { valor: 'vInv', etiqueta: 'Chevrón (punta arriba)' },
   { valor: 'cincoFranjas', etiqueta: 'Cinco franjas (estilo Argentina 90)' },
   { valor: 'zigzagAscendente', etiqueta: 'Zigzag ascendente (estilo Alemania 90)' },
   { valor: 'franjasHombro', etiqueta: 'Franjas de hombro (estilo Colombia 90)' },
   { valor: 'puntasSuperiores', etiqueta: 'Puntas desde arriba' },
   { valor: 'rombosLateral', etiqueta: 'Rombos al costado (estilo Argentina 94)' },
   { valor: 'dameroLateral', etiqueta: 'Damero lateral (estilo Croacia 98)' },
+  { valor: 'cunasHombro', etiqueta: 'Cuñas de hombro' },
+  { valor: 'vAncha', etiqueta: 'V ancha' },
+  { valor: 'fuego', etiqueta: 'Fuego' },
+  { valor: 'filigrana', etiqueta: 'Filigrana' },
+  { valor: 'hombrosZigzag', etiqueta: 'Hombros en zigzag' },
+  { valor: 'raglanLateral', etiqueta: 'Raglán y laterales' },
+  { valor: 'camuflaje', etiqueta: 'Camuflaje tigre' },
+  { valor: 'vTriple', etiqueta: 'Triple V' },
+  { valor: 'estrella', etiqueta: 'Estrella' },
+  { valor: 'panelesLaterales', etiqueta: 'Paneles laterales (estilo Brasil 2002)' },
+  { valor: 'letrasKang', etiqueta: 'KANG' },
 ];
 
 // Colores del cuello: de 1 a 3
 export const MAX_COLORES_MANGA = 3;
 // Colores de las mangas: si colorMangas cambió por otro lado (modelos listos), manda ese
-export const coloresMangaDe = (c: ConfigCamiseta): string[] =>
-  (c.coloresManga?.length && c.coloresManga[0] === c.colorMangas ? c.coloresManga : [c.colorMangas]).slice(0, MAX_COLORES_MANGA);
+// Ya no hay mangas "lisas": unas lisas son cualquier detalle con todos los colores iguales (siempre hay al menos 2)
+export const coloresMangaDe = (c: ConfigCamiseta): string[] => {
+  const base = (c.coloresManga?.length && c.coloresManga[0] === c.colorMangas ? c.coloresManga : [c.colorMangas]).slice(0, MAX_COLORES_MANGA);
+  return base.length < 2 ? [base[0], base[0]] : base;
+};
 // Color que se usa en el detalle de una manga de un solo color: blanco sobre fondos oscuros y oscuro sobre fondos claros
 export const contrasteDe = (hex: string): string => {
   const n = parseInt(hex.replace('#', ''), 16);
@@ -477,13 +495,19 @@ const luz = (hex: string): number => {
 };
 export const luzDe = luz;
 // Pantalón: si no se eligió, el color de detalles cuando se distingue de la camiseta; si no, uno oscuro
-export const coloresPantalonDe = (c: ConfigCamiseta): string[] =>
-  c.coloresPantalon?.length ? c.coloresPantalon.slice(0, MAX_COLORES_PIEZA) : [Math.abs(luz(c.colorSecundario) - luz(c.colorPrincipal)) > 60 ? c.colorSecundario : '#1b2236'];
-export const estiloPantalonDe = (c: ConfigCamiseta): EstiloPantalon => c.estiloPantalon ?? 'liso';
+// Ya no hay pantalón "liso": uno liso es cualquier estilo con todos los colores iguales (siempre hay al menos 2)
+export const coloresPantalonDe = (c: ConfigCamiseta): string[] => {
+  const base = c.coloresPantalon?.length ? c.coloresPantalon.slice(0, MAX_COLORES_PIEZA) : [Math.abs(luz(c.colorSecundario) - luz(c.colorPrincipal)) > 60 ? c.colorSecundario : '#1b2236'];
+  return base.length < 2 ? [base[0], base[0]] : base;
+};
+export const estiloPantalonDe = (c: ConfigCamiseta): EstiloPantalon => (c.estiloPantalon && c.estiloPantalon !== 'liso' ? c.estiloPantalon : 'franjaLateral');
 // Medias: si no se eligieron, el color principal con una franja del color de detalles
-export const coloresMediasDe = (c: ConfigCamiseta): string[] =>
-  c.coloresMedias?.length ? c.coloresMedias.slice(0, MAX_COLORES_PIEZA) : [c.colorPrincipal, c.colorSecundario];
-export const estiloMediasDe = (c: ConfigCamiseta): EstiloMedias => c.estiloMedias ?? 'franja';
+// Ya no hay medias "lisas": unas lisas son cualquier estilo con todos los colores iguales (siempre hay al menos 2)
+export const coloresMediasDe = (c: ConfigCamiseta): string[] => {
+  const base = c.coloresMedias?.length ? c.coloresMedias.slice(0, MAX_COLORES_PIEZA) : [c.colorPrincipal, c.colorSecundario];
+  return base.length < 2 ? [base[0], base[0]] : base;
+};
+export const estiloMediasDe = (c: ConfigCamiseta): EstiloMedias => (c.estiloMedias && c.estiloMedias !== 'lisas' ? c.estiloMedias : 'franja');
 export const MAX_COLORES_CUELLO = 3;
 export type KitClave = 'camisetaTitular' | 'camisetaAlternativa' | 'camisetaArqueroTitular' | 'camisetaArqueroSuplente';
 export const KITS: { clave: KitClave; etiqueta: string }[] = [
@@ -510,7 +534,7 @@ export const MODELOS_CAMISETA: { id: string; nombre: string; armar: (p: string, 
   { id: 'cuartos', nombre: 'Cuartos', armar: (p, s) => ({ capas: [{ diseno: 'cuartos', color: s }], colorMangas: p, colorCuello: s, mangaLarga: false, detalleManga: 'lisa', estiloCuello: 'redondo' }) },
   { id: 'central', nombre: 'Franja central', armar: (p, s) => ({ capas: [{ diseno: 'franjaCentral', color: s }], colorMangas: p, colorCuello: s, mangaLarga: false, detalleManga: 'puno', estiloCuello: 'polo' }) },
   { id: 'v', nombre: 'Chevron', armar: (p, s) => ({ capas: [{ diseno: 'v', color: s }], colorMangas: p, colorCuello: s, mangaLarga: false, detalleManga: 'lisa', estiloCuello: 'v' }) },
-  { id: 'hombros', nombre: 'Hombros', armar: (p, s) => ({ capas: [{ diseno: 'hombros', color: s }], colorMangas: s, colorCuello: s, mangaLarga: false, detalleManga: 'doble', estiloCuello: 'redondo' }) },
+  { id: 'hombros', nombre: 'Hombros', armar: (p, s) => ({ capas: [{ diseno: 'franjasHombro', color: s }], colorMangas: s, colorCuello: s, mangaLarga: false, detalleManga: 'doble', estiloCuello: 'redondo' }) },
   { id: 'degrade', nombre: 'Degradé', armar: (p, s) => ({ capas: [{ diseno: 'degradado', color: s }], colorMangas: p, colorCuello: s, mangaLarga: false, detalleManga: 'lisa', estiloCuello: 'redondo' }) },
   { id: 'tablero', nombre: 'Tablero', armar: (p, s) => ({ capas: [{ diseno: 'tablero', color: s }], colorMangas: p, colorCuello: s, mangaLarga: false, detalleManga: 'puno', estiloCuello: 'polo' }) },
   { id: 'rombos', nombre: 'Rombos', armar: (p, s) => ({ capas: [{ diseno: 'rombos', color: s }], colorMangas: p, colorCuello: s, mangaLarga: false, detalleManga: 'lisa', estiloCuello: 'redondo' }) },
@@ -540,30 +564,37 @@ export const CLUB_POR_DEFECTO: ConfigClub = {
     colorMangas: '#1d4ed8',
     colorCuello: '#ffffff',
     mostrarEscudo: true,
+    marca: 'flecha',
   },
   camisetaAlternativa: {
     patron: 'liso',
+    capas: [{ diseno: 'franjas', color: '#ffffff', colores: ['#ffffff'] }],
     colorPrincipal: '#ffffff',
     colorSecundario: '#1d4ed8',
     colorMangas: '#ffffff',
     colorCuello: '#1d4ed8',
     mostrarEscudo: true,
+    marca: 'flecha',
   },
   camisetaArqueroTitular: {
     patron: 'liso',
+    capas: [{ diseno: 'franjas', color: '#16a34a', colores: ['#16a34a'] }],
     colorPrincipal: '#16a34a',
     colorSecundario: '#111827',
     colorMangas: '#16a34a',
     colorCuello: '#111827',
     mostrarEscudo: true,
+    marca: 'flecha',
   },
   camisetaArqueroSuplente: {
     patron: 'liso',
+    capas: [{ diseno: 'franjas', color: '#f2c200', colores: ['#f2c200'] }],
     colorPrincipal: '#f2c200',
     colorSecundario: '#111827',
     colorMangas: '#f2c200',
     colorCuello: '#111827',
     mostrarEscudo: true,
+    marca: 'flecha',
   },
 };
 
@@ -574,7 +605,10 @@ export function cargarClub(): ConfigClub {
     const crudo = localStorage.getItem(CLAVE_STORAGE);
     if (!crudo) return CLUB_POR_DEFECTO;
     const guardado = JSON.parse(crudo) as Partial<ConfigClub>;
-    const corta = (c: ConfigCamiseta): ConfigCamiseta => ({ ...c, mangaLarga: false }); // el diseño del club es siempre de manga corta
+    const g = guardado as Partial<ConfigClub>;
+    const marcaGuardada = [g.camisetaTitular?.marca, g.camisetaAlternativa?.marca, g.camisetaArqueroTitular?.marca, g.camisetaArqueroSuplente?.marca].find((m) => m && m !== 'ninguna') ?? 'flecha';
+    // el diseño del club es siempre de manga corta; todas las camisetas llevan escudo y la misma marca
+    const corta = (c: ConfigCamiseta): ConfigCamiseta => ({ ...c, mangaLarga: false, mostrarEscudo: true, marca: marcaGuardada, ...(capasDe(c).length ? {} : { capas: [capaCon('franjas', [c.colorPrincipal])] }) }); // sin camiseta lisa: una lisa es un diseño del mismo color que el fondo
     const club: ConfigClub = {
       ...CLUB_POR_DEFECTO,
       ...guardado,

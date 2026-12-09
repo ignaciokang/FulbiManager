@@ -13,7 +13,6 @@ export const ESTILOS_PANTALON: { valor: NonNullable<ConfigCamiseta['estiloPantal
   { valor: 'cinturon', etiqueta: 'Cinturón ancho' },
   { valor: 'mitades', etiqueta: 'Dos tonos' },
   { valor: 'degradado', etiqueta: 'Degradé' },
-  { valor: 'liso', etiqueta: 'Liso' },
 ];
 export const ESTILOS_MEDIAS: { valor: NonNullable<ConfigCamiseta['estiloMedias']>; etiqueta: string }[] = [
   { valor: 'franja', etiqueta: 'Una franja' },
@@ -23,7 +22,7 @@ export const ESTILOS_MEDIAS: { valor: NonNullable<ConfigCamiseta['estiloMedias']
   { valor: 'tope', etiqueta: 'Tope' },
   { valor: 'mitad', etiqueta: 'Dos tonos' },
   { valor: 'vertical', etiqueta: 'Franja vertical' },
-  { valor: 'lisas', etiqueta: 'Lisas' },
+  { valor: 'rombos', etiqueta: 'Rombos' },
 ];
 
 export function Pantalon({ camiseta, uid, contorno = 'rgba(0,0,0,0.35)' }: { camiseta: ConfigCamiseta; uid: string; contorno?: string }) {
@@ -109,6 +108,11 @@ export function Media({ camiseta, x, uid, larga = true }: { camiseta: ConfigCami
     case 'tope': detalle = [banda(340, 10, c2, 0), cs.length > 2 ? banda(350, 2.5, c3, 1) : null].filter(Boolean) as ReactElement[]; break;
     case 'mitad': detalle = [banda(364, 24, c2, 0), cs.length > 2 ? banda(362, 3, c3, 1) : null].filter(Boolean) as ReactElement[]; break;
     case 'vertical': detalle = <g><rect x={X + 8.5} y={340} width={7} height={48} fill={c2} />{cs.length > 2 && <g fill={c3}><rect x={X + 6} y={340} width={2} height={48} /><rect x={X + 16} y={340} width={2} height={48} /></g>}</g>; break;
+    case 'rombos': {
+      const rombo = (cy: number, k: number) => <path key={k} d={`M${X + 3.5} ${cy} L${X + 12} ${cy - 8} L${X + 20.5} ${cy} L${X + 12} ${cy + 8} Z`} fill={c2} stroke={cs.length > 2 ? c3 : 'none'} strokeWidth={1.2} />;
+      detalle = [rombo(352, 0), rombo(371, 1)];
+      break;
+    }
     default: detalle = null;
   }
   return (

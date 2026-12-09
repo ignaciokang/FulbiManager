@@ -196,13 +196,13 @@ export function CuerpoJugador({ seed, camiseta, escudo, nombre, dorsal, botin, t
       {/* el pantalón se angosta para quedar a la medida de la camiseta */}
       <g transform={`translate(0 224) scale(1 ${LARGO_PIERNAS}) translate(0 -224) translate(100 0) scale(${p.short} 1) translate(-100 0)`}><Pantalon camiseta={camiseta} uid={id} contorno={contorno} /></g>
       {dorsal !== undefined && (
-        <text x={100 + 28 * p.short} y={224 + 60 * LARGO_PIERNAS} textAnchor="middle" fontSize={17} fontWeight={800} fill={colorDorsal(camiseta)} fontFamily="system-ui, sans-serif">
+        <text x={100 + 28 * p.short} y={230 + 60 * LARGO_PIERNAS} textAnchor="middle" fontSize={17} fontWeight={800} fill={colorDorsal(camiseta)} fontFamily="system-ui, sans-serif">
           {dorsal}
         </text>
       )}
       {/* escudo en la pierna izquierda del pantalón (el número va en la derecha) */}
-      {camiseta.mostrarEscudo && (
-        <g transform={`translate(${92 - 28 * p.short} ${224 + 42 * LARGO_PIERNAS}) scale(0.16)`}>
+      {(
+        <g transform={`translate(${92 - 28 * p.short} ${230 + 42 * LARGO_PIERNAS}) scale(0.16)`}>
           <EscudoContenido escudo={escudo} inicial={inicial} siglas={siglasDe(escudo, nombre)} />
         </g>
       )}

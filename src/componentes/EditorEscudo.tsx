@@ -167,14 +167,13 @@ function Bloque({ titulo, ayuda, children }: { titulo: string; ayuda?: string; c
 
 const rejilla: CSSProperties = { display: 'flex', flexWrap: 'wrap', gap: 6, margin: '6px 0' };
 
-type SeccionEscudo = 'plantillas' | 'forma' | 'zonas' | 'simbolos' | 'textos' | 'acabado';
+type SeccionEscudo = 'plantillas' | 'forma' | 'zonas' | 'simbolos' | 'textos';
 const SECCIONES: { id: SeccionEscudo; etiqueta: string }[] = [
   { id: 'plantillas', etiqueta: 'Plantillas' },
   { id: 'forma', etiqueta: 'Forma' },
   { id: 'zonas', etiqueta: 'Zonas' },
   { id: 'simbolos', etiqueta: 'Símbolos' },
   { id: 'textos', etiqueta: 'Textos' },
-  { id: 'acabado', etiqueta: 'Acabado' },
 ];
 
 export function EditorEscudo({ club, onCambiar, Color }: Props) {
@@ -231,7 +230,7 @@ export function EditorEscudo({ club, onCambiar, Color }: Props) {
       colorAdorno: luminosidad(c.p) > 0.55 ? c.b : c.sim,
       textoListon: adorno === 'liston' ? club.nombre.slice(0, 12).toUpperCase() : '',
       extras,
-      efecto: elegir<EfectoEscudo>(['ninguno', 'brillo', 'relieve']),
+      efecto: 'ninguno',
     });
   };
 
@@ -356,7 +355,7 @@ export function EditorEscudo({ club, onCambiar, Color }: Props) {
   const entrarZonas = () => {
     poner({ division: 'entero', zonas: [{ color: e.colorPrincipal, capas: capas.map((c) => ({ ...c })) }], capas: undefined, patron: 'liso', patron2: undefined });
   };
-  useEffect(() => { if (!enZonas) entrarZonas(); }, [enZonas]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!enZonas) entrarZonas(); }, [enZonas, e.simbolo]); // eslint-disable-line react-hooks/exhaustive-deps
   const cambiarDivision = (division: DivisionEscudo) => {
     const n = zonasPorDefecto(division);
     const previas = e.zonas ?? [];
@@ -500,11 +499,13 @@ export function EditorEscudo({ club, onCambiar, Color }: Props) {
 
       {sec === 'forma' && (
       <Bloque titulo="Forma">
-        <div style={rejilla}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6, margin: '6px 0' }}>
           {FORMAS_ESCUDO.map((f) => (
-            <button key={f.valor} type="button" title={f.etiqueta} style={caja(e.forma === f.valor)} onClick={() => poner({ forma: f.valor as FormaEscudo })}>
-              <Escudo escudo={mini({ forma: f.valor, simbolo: 'ninguno' })} nombre={club.nombre} tamano={48} />
-              <div>{f.etiqueta}</div>
+            <button key={f.valor} type="button" title={f.etiqueta} style={{ ...caja(e.forma === f.valor), justifyContent: 'flex-start', height: 92, boxSizing: 'border-box' }} onClick={() => poner({ forma: f.valor as FormaEscudo })}>
+              <div style={{ height: 56, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Escudo escudo={mini({ forma: f.valor, simbolo: 'ninguno' })} nombre={club.nombre} tamano={48} />
+              </div>
+              <div style={{ textAlign: 'center', lineHeight: 1.15 }}>{f.etiqueta}</div>
             </button>
           ))}
         </div>
@@ -619,7 +620,7 @@ export function EditorEscudo({ club, onCambiar, Color }: Props) {
               </label>
             </div>
             <div className="controles" style={{ alignItems: 'flex-end' }}>
-              {slider('Tamaño', txt.tam, 4, 40, 1, (v) => cambiarTxt({ tam: v }))}
+              {slider('Tamaño', txt.tam, 8, 48, 1, (v) => cambiarTxt({ tam: v }))}
               {slider('Grosor', txt.peso, 400, 900, 100, (v) => cambiarTxt({ peso: v }), txt.peso >= 800 ? 'extra negrita' : txt.peso >= 700 ? 'negrita' : txt.peso >= 500 ? 'medio' : 'normal')}
               {slider('Espaciado', txt.espaciado, -1, 8, 0.5, (v) => cambiarTxt({ espaciado: v }))}
               {slider('Curva', txt.curva, -100, 100, 5, (v) => cambiarTxt({ curva: v }), txt.curva === 0 ? 'recto' : txt.curva > 0 ? `arco ↑ ${txt.curva}` : `arco ↓ ${-txt.curva}`)}
@@ -636,20 +637,6 @@ export function EditorEscudo({ club, onCambiar, Color }: Props) {
             </div>
           </>
         ) : <p className="ayuda">Sin textos. Agregá uno con el botón de arriba.</p>}
-      </Bloque>
-      )}
-
-      {sec === 'acabado' && (
-      <Bloque titulo="Acabado">
-        <div className="controles">
-          <span style={{ fontSize: 12 }}>Efecto:</span>
-          {([['ninguno', 'Plano'], ['brillo', 'Brillo'], ['relieve', 'Relieve']] as const).map(([v, txt]) => (
-            <label key={v} className="casilla">
-              <input type="radio" name="efecto-escudo" checked={(e.efecto ?? 'ninguno') === v} onChange={() => poner({ efecto: v })} />
-              {txt}
-            </label>
-          ))}
-        </div>
       </Bloque>
       )}
     </section>
